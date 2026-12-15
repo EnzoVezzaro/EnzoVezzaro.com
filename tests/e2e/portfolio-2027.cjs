@@ -1,75 +1,112 @@
 const assert = require('node:assert/strict')
 const { chromium } = require(process.env.PORTFOLIO_PLAYWRIGHT || 'playwright')
-const fs=require('node:fs')
-const out=process.env.FOLIO_QA_DIR || '/tmp/portfolio-2027-evidence'
-const base=process.env.PORTFOLIO_BASE_URL || 'http://127.0.0.1:4177'
-fs.mkdirSync(out,{recursive:true})
-;(async()=>{
- const browser = await chromium.launch({ executablePath:process.env.CHROME_EXECUTABLE || undefined, headless:true, args:['--no-sandbox'] })
- try {
-   const dims = [['desktop',{width:1440,height:960},'no-preference'],['mobile',{width:390,height:844},'no-preference'],['small',{width:320,height:720},'no-preference'],['reduced',{width:390,height:844},'reduce']]
-   for (const [name,viewport,reducedMotion] of dims) {
-     const p=await browser.newPage({viewport,reducedMotion})
-     const fail = []; p.on('pageerror', e=>fail.push(e.message))
-     await p.goto(base+'/',{waitUntil:'networkidle'})
-     await p.locator('h1').waitFor()
-     assert.equal(await p.locator('h1').innerText(),'Enzo Vezzaro.')
-     assert.equal(await p.locator('[data-agent]').count(),0)
-     await p.screenshot({path:out+'/'+name+'-classic.png'})
-     await p.getByRole('button',{name:'Run the 2027 rebuild'}).press('Enter')
-     if(name!=='reduced'){
-       await p.locator('[data-agent="VERIFY"]').waitFor()
-       assert.equal(await p.locator('[data-agent]').count(),10)
-       assert.equal(await p.locator('[data-agent][data-active=true]').count(),1)
-       await p.waitForFunction(()=>Number(document.querySelector('[data-step]').getAttribute('data-step'))>=4)
-       assert.match(await p.locator('#hero p').first().innerText(),/open-source/)
-       await p.screenshot({path:out+'/'+name+'-activation.png'})
-       if(name==='desktop') await p.getByRole('button',{name:'Skip animation'}).click()
-     }
-     await p.getByRole('button',{name:'Replay the rebuild'}).waitFor()
-     assert.equal(await p.getByRole('button',{name:'Replay the rebuild'}).evaluate(e=>document.activeElement===e),true)
-     assert.equal(await p.locator('[data-step]').getAttribute('data-step'),'10')
-     assert.equal(await p.locator('#work a').count(),5)
-     assert.equal(await p.locator('[data-agent]').count(),0)
-     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true)
-     const fits=await p.locator('h1 em').evaluate(e=>e.getBoundingClientRect().right<=innerWidth)
-     assert.equal(fits,true,name+' heading clipped')
-     await p.screenshot({path:out+'/'+name+'-final.png'})
-     if(name==='desktop'){
-       const before=await p.locator('#plate').evaluate(e=>getComputedStyle(e).getPropertyValue('--core-shift'))
-       await p.evaluate(()=>scrollBy(0,200)); await p.waitForTimeout(100)
-       const after=await p.locator('#plate').evaluate(e=>getComputedStyle(e).getPropertyValue('--core-shift'))
-       assert.notEqual(before,after)
-     }
-     if(name==='reduced') {
-       assert.equal(await p.locator('#plate svg').first().evaluate(e=>getComputedStyle(e).transform),'none')
-     }
-     await p.locator('#work').scrollIntoViewIfNeeded()
-     await p.screenshot({path:out+'/'+name+'-work.png'})
-     await p.getByText('What the ten agents changed').click()
-     assert.equal(await p.locator('#notes details li').count(),10)
-     await p.locator('#contact').scrollIntoViewIfNeeded()
-     await p.screenshot({path:out+'/'+name+'-contact.png'})
-     assert.equal(await p.locator('#contact a').first().getAttribute('href'),'mailto:enzo-vezzaro@live.it')
-     await p.getByRole('button',{name:'Replay the rebuild'}).click()
-     if(name!=='reduced'){
-       await p.getByRole('button',{name:'Cancel',exact:true}).click()
-       assert.equal(await p.locator('[data-step]').getAttribute('data-step'),'0')
-     }else{
-       await p.getByRole('button',{name:'Back to classic'}).click()
-       assert.equal(await p.locator('[data-step]').getAttribute('data-step'),'0')
-     }
-     await p.getByRole('button',{name:'Run the 2027 rebuild'}).waitFor()
-     assert.deepEqual(fail,[])
-     console.log(name+' PASS')
-     await p.close()
-   }
-   const p=await browser.newPage()
-   const r=await p.request.get(base+'/llms.txt')
-   assert.equal(r.status(),200)
-   assert.match(await r.text(),/Quisqueya/)
-   assert.equal((await p.request.get(base+'/projects')).ok(),true)
-   assert.equal((await p.request.get(base+'/articles')).ok(),true)
-   console.log('machine-readable notes, /projects, /articles PASS')
- } finally { await browser.close() }
-})().catch(e=>{console.error(e);process.exitCode=1})
+const fs = require('node:fs')
+const out = process.env.FOLIO_QA_DIR || '/tmp/portfolio-2027-evidence'
+const base = process.env.PORTFOLIO_BASE_URL || 'http://127.0.0.1:4177'
+fs.mkdirSync(out, { recursive: true })
+
+async function verify(browser, name, width, height, reducedMotion = 'no-preference') {
+  const p = await browser.newPage({ viewport: { width, height }, reducedMotion })
+  const errors = []
+  p.on('pageerror', error => errors.push(error.message))
+  const button = label => p.getByRole('button', { name: label, exact: true })
+  const launcher = button('Run the 2027 rebuild')
+  const replay = button('Replay the rebuild')
+  const screen = stage => p.screenshot({ path: out + '/' + name + '-' + stage + '.png' })
+  const focused = el => el.evaluate(node => node === document.activeElement)
+
+  await p.goto(base + '/', { waitUntil: 'networkidle' })
+  const original = ['Enzo Vezzaro.', 'Constantly evolving in the digital world.']
+  assert.deepEqual(await p.locator('h1').allTextContents(), original)
+  assert.deepEqual(await p.locator('#Navbar a').allTextContents().then(list => list.filter(Boolean)), ['About Me', 'Articles', 'Projects'])
+  for (const heading of ['Featured Projects', 'About Me', 'Technical']) {
+    await p.getByRole('heading', { name: heading, exact: true }).first().waitFor()
+  }
+  assert.equal(await p.locator('[data-agent]').count(), 0)
+  const bounds = await launcher.boundingBox()
+  assert(bounds.height >= 44)
+  for (const element of await p.locator('main .button').all()) {
+    const other = await element.boundingBox()
+    if (!other) continue
+    assert(bounds.x + bounds.width <= other.x || bounds.x >= other.x + other.width ||
+      bounds.y + bounds.height <= other.y || bounds.y >= other.y + other.height, name + ' launcher overlaps CTA')
+  }
+  await screen('classic')
+  await launcher.press('Enter')
+  if (reducedMotion === 'no-preference') {
+    await p.locator('[data-agent="VERIFY"]').waitFor()
+    const tags = await p.locator('[data-agent]').evaluateAll(nodes => nodes.map(n => n.dataset.agent))
+    assert.equal(tags.length, 10)
+    assert.equal(new Set(tags).size, 10)
+    assert.equal(await p.locator('[data-agent][data-active=true]').count(), 1)
+    assert.equal(await focused(button('Skip animation')), true)
+    await p.waitForFunction(() => Number(document.querySelector('[data-step]').dataset.step) >= 4)
+    assert.match(await p.locator('#intro p').innerText(), /open-source/)
+    await screen('activation')
+    if (name === 'desktop') await button('Skip animation').click()
+  }
+  await replay.waitFor()
+  assert.equal(await focused(p.locator('#hero-title')), true)
+  assert.equal(await p.locator('[data-step]').getAttribute('data-step'), '10')
+  assert.equal(await p.locator('#work a').count(), 5)
+  assert.equal(await p.locator('[data-agent]').count(), 0)
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width)
+  assert(await p.locator('h1 span').evaluate(e => e.getBoundingClientRect().right <= innerWidth))
+  if (reducedMotion === 'reduce') {
+    assert.equal(await p.locator('#plate svg').first().evaluate(e => getComputedStyle(e).transform), 'none')
+    assert.equal(await p.locator('#hero-title').evaluate(el => el.getAnimations().length), 0)
+  }
+  await p.waitForTimeout(700)
+  await screen('final')
+  const sculpture = p.getByRole('button', { name: /Change sculpture/ })
+  for (const label of ['Figure eight', 'Cinquefoil', 'Trefoil']) {
+    await sculpture.click()
+    assert((await sculpture.getAttribute('aria-label')).includes(label))
+  }
+  if (name === 'desktop') {
+    const shift = () => p.locator('#plate').evaluate(e => getComputedStyle(e).getPropertyValue('--core-shift'))
+    const before = await shift()
+    await p.evaluate(() => scrollBy(0, 200))
+    await p.waitForTimeout(160)
+    assert.notEqual(await shift(), before)
+  }
+  await p.locator('#work').evaluate(el => el.scrollIntoView())
+  await screen('work')
+  await p.getByText('What the ten agents changed').click()
+  assert.equal(await p.locator('#notes details li').count(), 10)
+  await p.locator('#contact').scrollIntoViewIfNeeded()
+  await screen('contact')
+  assert.equal(await p.locator('#contact a').first().getAttribute('href'), 'mailto:enzo-vezzaro@live.it')
+  await replay.click()
+  if (reducedMotion === 'no-preference') {
+    await p.keyboard.press('Escape')
+    await replay.waitFor()
+    await replay.click()
+    await button('Cancel').click()
+  } else {
+    await button('Back to classic').click()
+  }
+  await launcher.waitFor()
+  assert.equal(await focused(launcher), true)
+  assert.deepEqual(await p.locator('h1').allTextContents(), original)
+  assert.deepEqual(errors, [])
+  console.log(name + ' PASS')
+  await p.close()
+}
+
+;(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_EXECUTABLE || undefined, headless: true, args: ['--no-sandbox'] })
+  try {
+    await verify(browser, 'desktop', 1440, 960)
+    await verify(browser, 'mobile', 390, 844)
+    await verify(browser, 'small', 320, 720)
+    await verify(browser, 'reduced', 390, 844, 'reduce')
+    const p = await browser.newPage()
+    const r = await p.request.get(base + '/llms.txt')
+    assert.equal(r.status(), 200)
+    assert.match(await r.text(), /Quisqueya/)
+    assert.equal((await p.request.get(base + '/projects')).ok(), true)
+    assert.equal((await p.request.get(base + '/articles')).ok(), true)
+    console.log('machine-readable notes, /projects, /articles PASS')
+  } finally { await browser.close() }
+})().catch(error => { console.error(error); process.exitCode = 1 })

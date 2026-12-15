@@ -2,28 +2,17 @@
 
 Design research: [Scroll Craft by Nate Herk](https://github.com/nateherkai/scroll-craft/tree/75d81f74e83692add18cd7a8a8e078b8a887a579/plugins/nateherk-design/skills/scroll-craft), reviewed at `75d81f7`. Used as a design reference, not shipped as a runtime dependency. No vendor scripts or generated assets were downloaded.
 
-## Brief
-Self-authored design decisions, not a user interview. The requested experience is a button that lets ten visibly distinct agent cursors transform the website into an entirely new 2027 edition. The premise, creative constraint, and portfolio owner are supplied; the aesthetic choices below are implementation decisions.
+## Night Build
 
-1. Vibe: editorial, tactile, precise, exploratory. References in other media: a registration proof from an offset press, a technical exploded drawing, a numbered gallery edition.
-2. Journey: familiar homepage → operator activates the rebuild → live interventions → finished masthead → proof of work → contact.
-3. Energy: quiet and ordered; rapid, bounded acceleration on activation; then a deliberate drop in speed for reading.
-4. Feeling: recognition → curiosity upon opting in → delight as the crew changes real elements → confidence while browsing actual work → an easy way to get in touch.
-5. Signature: ten independent cursor specialists rebuild one live page, then the completed homepage's folio opens like an exploded registration proof as the visitor scrolls.
-6. Range: warm editorial paper against oxblood ink with a sparse yellow operator accent; separate muted technical palette for the archive. No simulated console log divorced from the page.
-7. Distinct scenes and purposeful hard cuts; not a continuous flythrough.
-8. Assets: site and GitHub work links, type already licensed and installed by the repo, and an original vector plate. The world is explicitly illustrated because it depicts an interface in assembly.
-
-**Peak:** “I pressed one button and watched a ten-person cursor crew rebuild the site around me.” Act 02. The pause afterward leaves the updated hero readable.
+The opening is the actual master homepage, not a recreation. The production Layout, Navbar, Hero, featured projects, About, Technical and Footer remain intact. Only the launch control is added visually. On narrow screens it docks between the avatar and menu, out of the way of the contact buttons.
 
 ## Scroll score and layer contract
-- **01 / Archive — flow:** conventional grid, no scroll gestures required.
-- **02 / Rebuild — kinetic and reveal:** the button triggers a finite, cancellable sequence; real elements turn over at each milestone. The overlay is decorative and cannot eat clicks. Status and skip remain available.
-- **03 / Registration proof — parallax:** graph paper backdrop, offset angular subjects, and fine type labels live on different planes; geometry follows scroll only while on screen. Mobile has its own layout and relative placement. Reduced motion keeps all planes visible and static.
-- **04 / Project index — pin + flow:** the field-notes sidebar sticks on wider viewports, with an ordinary reading order and in-page links. On phones this becomes a plain sequence.
-- **05 / Contact — stillness:** one direct action, archive and source links, no continuous movement.
 
-Independent, deterministic roles are browser state, not live AI or visitor data. The finished edition does not need network calls to transform and can be skipped to directly.
+1. **Familiar page / flow:** let the visitor browse normally until they choose the rebuild. The button works with mouse, touch or keyboard.
+2. **Ten edits / kinetic:** each named cursor measures the element it is about to change. Starting with the real navigation, animated typing line and name, the sequence replaces the grid, introduction, links, artwork, depth, index, contact and controls. A progress dock offers Skip (also Escape) and Cancel. All steps run deterministically in the browser, not as live AI requests.
+3. **Night Build / release:** oversized Inter, Fira Code and cyan on near-black. The opening code fragment returns on the control rail. The headline takes focus, without stealing focus during the edits. Replay or return to classic at any time after release.
+4. **Knot study / parallax:** the parametric sculpture, outer ring and foreground orbit travel at +10%, +23% and −9% of scroll distance. The sculpture also rotates. IntersectionObserver gates the animation frames. The button cycles through three original wire studies. Nothing requires WebGL, a video stream or a network model. Reduced motion goes directly to an unanimated, fully legible edition.
+5. **Five projects / pin + flow:** sticky heading on wide screens; ordinary reading order on phones. Real links lead to each project. About, articles, email and the machine-readable notes close the page without scroll capture.
 
 ## Preview and QA
 

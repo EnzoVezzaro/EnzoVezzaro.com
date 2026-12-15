@@ -1,4 +1,12 @@
-import dynamic from 'next/dynamic'
+// Core packages
+import { Analytics } from '@vercel/analytics/react';
+import { LazyMotion, domAnimation } from "framer-motion"
+
+// Utils
+import SetGridGap from '../components/utils/set.grid.util'
+
+// Structure
+import Layout from '../components/layout/layout'
 
 // CSS reset (https://github.com/elad2412/the-new-css-reset.git)
 import "../node_modules/the-new-css-reset/css/reset.css"
@@ -17,14 +25,23 @@ import '../node_modules/devicon/devicon.min.css'
 import '../styles/css/variables.css'
 import '../styles/css/global.css'
 
-const LegacyShell = dynamic(() => import('../components/layout/legacy-shell'))
-
+/**
+ * _app.jsx
+ *
+ * @param {?} Component
+ * @param {?} pageProps
+ * @returns
+ */
 export default function MyApp({ Component, pageProps }) {
-  if (Component.portfolioFrame) return <Component {...pageProps} />
-
-  return (
-    <LegacyShell>
-      <Component {...pageProps} />
-    </LegacyShell>
-  )
+	return (
+		<>
+		<LazyMotion features={domAnimation}>
+			<Layout>
+				<Component {...pageProps} />
+				<SetGridGap />
+				<Analytics />
+			</Layout>
+		</LazyMotion>
+		</>
+	)
 }

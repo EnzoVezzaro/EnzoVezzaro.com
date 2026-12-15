@@ -75,53 +75,76 @@ async function verify(browser, name, width, height, reducedMotion = 'no-preferen
   await screen('work')
   for (const [i, item] of (await p.locator('[data-case]').all()).entries()) {
     const stage = item.locator(':scope > div')
-    const art = item.locator('img')
-    await art.evaluate(img => img.decode())
-    assert.equal(await art.evaluate(img => img.naturalWidth), width < height && i !== 2 ? 440 : 1440)
+    const tileCount = await item.locator('[data-build-piece]').count()
+    assert.equal(tileCount, 6)
     const originalLink = item.locator('a[href^=https]')
-    assert.equal(new URL(await originalLink.getAttribute('href')).protocol, 'https:')
+    const url = await originalLink.getAttribute('href')
+    assert.equal(new URL(url).protocol, 'https:')
+    if (i === 2) assert.equal(url, 'https://github.com/EnzoVezzaro/Quisqueya')
     if (reducedMotion === 'no-preference') {
-      const position = v => item.evaluate((el, value) => {
-        window.scrollTo(0, scrollY + el.getBoundingClientRect().top +
-          (el.offsetHeight - el.firstElementChild.offsetHeight) * value)
-      }, v)
-      const progress = async (value, from, to) => {
-        await position(value)
-        await p.waitForFunction(([id, a, b]) => {
-          const n = Number(document.getElementById(id).style.getPropertyValue('--cut'))
-          return n >= a && n <= b
-        }, [await item.getAttribute('id'), from, to])
+      const full = item.locator('[data-tour-image]')
+      await full.evaluate(img => img.decode())
+      assert.equal(await full.evaluate(img => img.naturalWidth), width < height ? 440 : 1440)
+      assert(await full.evaluate(img => img.naturalHeight > innerHeight * 2))
+      const seek = async (kind, amount) => {
+        await item.evaluate((el, [kind, amount]) => {
+          const h = el.firstElementChild.offsetHeight
+          const total = el.offsetHeight - h
+          const delta = kind === 'build' ? h * 1.58 * amount : h * 1.58 + (total - h * 2.06) * amount
+          window.scrollTo({ top: scrollY + el.getBoundingClientRect().top + delta, behavior: 'instant' })
+        }, [kind, amount])
+        await p.waitForTimeout(70)
       }
-      await progress(.22, .19, .24)
-      const bounds = await stage.boundingBox()
-      assert(bounds.x >= -.5 && bounds.x < .5 && Math.abs(bounds.y) < 1)
-      assert(Math.abs(bounds.width - width) < 1 && Math.abs(bounds.height - height) < 1)
-      assert.equal(await stage.evaluate(el => getComputedStyle(el).position), 'sticky')
-      assert.equal(await item.locator('[data-build-cursor]').count(), 3)
-      assert(await item.locator('[data-build-cursor]').first().evaluate(el => Number(getComputedStyle(el).opacity) > .2))
-      const early = await item.locator('picture').evaluate(el => getComputedStyle(el).maskSize)
-      assert(!early.startsWith('100% 30%, 100% 42%, 100% 30%'))
-      if (i === 0 && name !== 'small') await screen('project-building')
-      await progress(.80, .77, .83)
-      const late = await item.locator('picture').evaluate(el => getComputedStyle(el).maskSize)
-      assert.equal(late, '100% 30%, 100% 42%, 100% 30%')
-      assert(await originalLink.evaluate(a => a.getBoundingClientRect().bottom <= innerHeight))
-      assert(await item.locator('[data-build-cursor]').evaluateAll(els => els.every(el => Number(getComputedStyle(el).opacity) === 0)))
+      await seek('build', .36)
+      const box = await stage.boundingBox()
+      assert(Math.abs(box.x) < 1 && Math.abs(box.y) < 1)
+      assert(Math.abs(box.width - width) < 1 && Math.abs(box.height - height) < 1)
+      const op = el => el.evaluateAll(els => els.map(n => Number(getComputedStyle(n).opacity)))
+      const mid = await op(item.locator('[data-build-piece]'))
+      assert(mid[0] > .99 && mid[5] < .01, 'pieces did not build in sequence')
+      assert((await op(item.locator('[data-build-cursor]'))).some(v => v > .45), 'no cursor during build')
+      if (i === 0 && name !== 'small') await screen('assembly')
+      await seek('tour', .03)
+      assert.equal(await item.getAttribute('data-phase'), 'tour')
+      assert((await op(item.locator('[data-build-piece]'))).every(v => v > .99), 'tiles did not finish')
+      await seek('tour', .53)
+      const middle = await item.locator('[data-tour]').evaluate(el => parseFloat(el.style.getPropertyValue('--pan')))
+      assert(middle < -100)
+      if (name === 'desktop' || (i === 0 && name !== 'small')) await screen('tour-' + (i + 1))
+      await seek('tour', 1.01)
+      const bottom = await item.locator('[data-tour-image]').evaluate(n => n.getBoundingClientRect().bottom)
+      assert(bottom <= height && bottom > height * .76, 'full landing bottom did not enter frame')
+      assert.equal(await item.getAttribute('data-phase'), 'complete')
+      assert(await originalLink.evaluate(n => n.getBoundingClientRect().bottom <= innerHeight))
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width)
-      if (name === 'desktop' || i === 0) await screen('project-' + (i + 1))
       if (i === 0) {
-        await progress(.09, .06, .12)
-        assert.notEqual(await item.locator('picture').evaluate(el => getComputedStyle(el).maskSize), late)
+        await seek('build', .08)
+        assert((await op(item.locator('[data-build-piece]')))[0] < .8, 'scroll back did not reverse construction')
       }
     } else {
       assert.equal(await stage.evaluate(el => getComputedStyle(el).position), 'relative')
-      assert.equal(await item.locator('picture').evaluate(el => getComputedStyle(el).maskImage), 'none')
+      assert.equal(await item.locator('[data-tour]').evaluate(el => getComputedStyle(el).display), 'none')
     }
   }
   await p.getByText('What the ten agents changed').click()
   assert.equal(await p.locator('#notes details li').count(), 10)
   await p.locator('#contact').scrollIntoViewIfNeeded()
   await screen('contact')
+  const footerCrew = p.locator('[data-footer-agent]')
+  assert.equal(await footerCrew.count(), 10)
+  if (reducedMotion === 'no-preference') {
+    await p.locator('#contact[data-crew-active=true]').waitFor()
+    const pose = () => footerCrew.first().evaluate(n => getComputedStyle(n).transform)
+    const before = await pose()
+    await p.waitForTimeout(200)
+    assert.notEqual(await pose(), before)
+    await button('Pause cursor motion').click()
+    assert.equal(await footerCrew.first().evaluate(n => getComputedStyle(n).animationPlayState), 'paused')
+    await button('Resume cursor motion').click()
+    assert.equal(await footerCrew.first().evaluate(n => getComputedStyle(n).animationPlayState), 'running')
+  } else {
+    assert.equal(await button('Pause cursor motion').isVisible(), false)
+  }
   assert.equal(await p.locator('#contact a').first().getAttribute('href'), 'mailto:enzo-vezzaro@live.it')
   await replay.click()
   if (reducedMotion === 'no-preference') {

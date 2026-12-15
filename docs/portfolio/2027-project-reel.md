@@ -1,19 +1,19 @@
-# Portfolio 2027 project reel
+# Portfolio 2027 project studio
 
-The classic homepage remains the entry point. The timeline begins only after the visitor runs the 2027 rebuild. Inside the edition, each chapter briefly sketches a browser composition, then exposes an unmodified screenshot of the project's real site. FRAME, TYPE and BUILD are a staged motion graphic, not running AI agents. Original sites open via their own links; no third-party iframe, requests or model calls are needed for the reel.
+The classic homepage remains the entry point. Run the 2027 rebuild, then open **Work**. Six animated cursors bring six separate pieces of each real cover into a viewport-sized workbench. The pieces rotate/translate into their slots before the page tour takes over. The cursors simulate editorial and layout work; they do not run models or edit the source projects.
 
-Each chapter fills the viewport on desktop and phones. Native scroll holds the current full-screen scene: FRAME builds the top band, TYPE builds the middle band from the opposite edge, and BUILD reveals the lower band. The source remains fully visible for the remainder of that chapter, with a subtle camera push before the next project scrolls in. Scrolling backward reverses the build. Each scene has links to the original site and the next chapter. Reduced motion bypasses the masks, pinning and cursor animation.
+The initial assembly takes 1.58 viewport heights of real scroll. The captured page then advances slightly slower than the visitor's scroll, with a hold at the end. Visitors can reverse any part of the sequence or use the down-arrow link to skip to the next project. Every scene links to its live source. The closing scene keeps the same ten cursors in motion only while visible, with a Pause button and a reduced-motion fallback. Reduced motion also removes sticky construction and displays static covers with the original links.
 
-Desktop Chromium source captures (1440×900, December 15, 2026), stored as WebP:
+## Capture sources
+
+1440px desktop and 440px phone captures, verified December 15, 2026:
 
 - Kitty: https://kitty-game-composer.vercel.app/
 - ProAgents: https://proagents.reposell.dev/
-- Quisqueya: https://enzovezzaro.github.io/Quisqueya/
+- Quisqueya repository: https://github.com/EnzoVezzaro/Quisqueya
 - Body4AI: https://www.body4ai.com/
 - AI Garage NYC: https://aigarage.nyc/#/2026
 
-Four projects also have original 440×940 phone captures. Quisqueya keeps its landscape game screen on phones.
+Kitty, ProAgents, Quisqueya and Body4AI use full-document WebP scans, from top to footer. AI Garage has animated, pinned sections, so its tour sequences ten real viewport captures from the source's opening to its contact section. Keeping those actual scroll states avoids the empty sticky tracks created by a single full-page capture. Captures are visual, not interactive embeds.
 
-Refresh by capturing the public pages at 1440×900 and replacing the correspondingly named files under `public/img/night-build/`. Check that the expected project screen loaded before replacing a capture.
-
-Browser coverage: `tests/e2e/portfolio-2027.cjs`.
+Browser regression: `tests/e2e/portfolio-2027.cjs` checks individual assembly states, real source media, document travel and bottom, every project's viewport size, reduced motion, and pausing/resuming the closing crew.

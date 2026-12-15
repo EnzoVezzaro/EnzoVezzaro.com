@@ -176,11 +176,11 @@ export default function Portfolio2027() {
       </Head>
       <a className={styles.skipLink} href="#main-content">Skip to content</a>
       <header id="navigation" className={styles.header}>
-        <Link href="/"><a className={styles.brand}>
+        <Link href="/" prefetch={false}><a className={styles.brand}>
           {step >= 2 ? <><span className={styles.brandMark}>EV</span><span>VEZZARO <small>ED. 27</small></span></> : <span>Enzo Vezzaro<span className={styles.dot}>.</span></span>}
         </a></Link>
         <nav aria-label="Main navigation">
-          {step >= 5 ? <><a href="#work">Work</a><a href="#notes">Field notes</a><a href="#contact">Contact <span aria-hidden="true">↗</span></a></> : <><Link href="/projects"><a>Projects</a></Link><Link href="/articles"><a>Articles</a></Link><a href="#contact">Contact</a></>}
+          {step >= 5 ? <><a href="#work">Work</a><a href="#notes">Field notes</a><a href="#contact">Contact <span aria-hidden="true">↗</span></a></> : <><Link href="/projects" prefetch={false}><a>Projects</a></Link><Link href="/articles" prefetch={false}><a>Articles</a></Link><a href="#contact">Contact</a></>}
         </nav>
       </header>
 
@@ -227,13 +227,13 @@ export default function Portfolio2027() {
           <section id="work" className={styles.classicWork} aria-labelledby="work-title">
             <h2 id="work-title">Featured projects</h2>
             <div className={styles.classicCards}>{featured.slice(0, 3).map(project => <a key={project.project} href={project.url}><h3>{project.project}</h3><p>{project.description}</p><span aria-hidden="true">↗</span></a>)}</div>
-            <Link href="/projects"><a>Browse all projects <span aria-hidden="true">↗</span></a></Link>
+            <Link href="/projects" prefetch={false}><a>Browse all projects <span aria-hidden="true">↗</span></a></Link>
           </section>
         )}
         <section id="notes" className={styles.notes}>
           <span className={styles.label}>{step >= 8 ? '02 / FIELD NOTES' : 'ABOUT'}</span>
           <h2>{step >= 8 ? 'Good tools let people do more on their own terms.' : 'About me'}</h2>
-          <div><p>I’m a software engineer with over a decade of experience. I’ve worked on data publishing with Ocean Protocol and built web and mobile software at expert.ai and Eleva.</p><Link href="/articles"><a>Read the articles <span aria-hidden="true">↗</span></a></Link>{done && <details className={styles.logDetails}><summary>What the ten agents changed</summary><ol>{crew.map(([tag, action]) => <li key={tag}><strong>{tag}</strong> {action}</li>)}</ol></details>}</div>
+          <div><p>I’m a software engineer with over a decade of experience. I’ve worked on data publishing with Ocean Protocol and built web and mobile software at expert.ai and Eleva.</p><Link href="/articles" prefetch={false}><a>Read the articles <span aria-hidden="true">↗</span></a></Link>{done && <details className={styles.logDetails}><summary>What the ten agents changed</summary><ol>{crew.map(([tag, action]) => <li key={tag}><strong>{tag}</strong> {action}</li>)}</ol></details>}</div>
         </section>
         <footer id="contact" className={styles.footer}>
           <span className={styles.label}>{step >= 9 ? '03 / OPEN CHANNEL' : 'CONTACT'}</span>

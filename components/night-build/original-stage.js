@@ -14,7 +14,7 @@ html[data-ev-motion] [data-ev-active] { will-change:transform, clip-path }
 `
 const targetSelectors = {
   kitty: ['header.nav', '#hero-h', '.hero__logo', '.hero a.btn--primary, main a.btn--primary'],
-  proagents: ['.pa-nav', '#hero-title', '.pa-hero__lede', '.pa-hero__actions'],
+  proagents: ['.pa-nav', '#hero-title', null, '.pa-hero__actions'],
   quisqueya: ['main header.GlobalNav, header', '[data-testid="repo-name-wrapper"], .markdown-body h1', '[class*="sidebarSection"], main table', '[data-variant="primary"], main a[href*="/branches"]'],
   body4ai: ['#top', '#hero-title', '.hero-visual', '.hero-actions, .hero-primary'],
   garage: ['.w26-bar', '#w26-title', '.w26-static-logo--hero, .w26-hero__card', '.w26-hero__foot .w26-pill, .w26-hero__card-open'],
@@ -107,6 +107,7 @@ function selectParts(doc, id, scrollY, viewH) {
   const parts = []
   const taken = el => parts.some(p => nests(p.node, el))
   selector.forEach((entry, j) => {
+    if (!entry) return
     const found = [...doc.querySelectorAll(entry)].map(el => ({ el, r: visibleBox(doc, el) }))
       .filter(({ el, r }) => r && r.top + scrollY < viewH * 1.15 && r.bottom + scrollY > 0 && !taken(el))
     const pick = j === 2 ? found.find(f => f.r.width > 95) ?? found[0] : found[0]
@@ -115,7 +116,8 @@ function selectParts(doc, id, scrollY, viewH) {
   const heading = parts.find(p => p.role === 'title')?.node
   const area = heading && (heading.closest('section') || heading.parentElement?.parentElement)
   if (area) {
-    const captions = [...area.querySelectorAll('p')].filter(el => visibleBox(doc, el) && !taken(el)).slice(0, 2)
+    const prose = id === 'proagents' ? '.pa-hero__lede' : 'p'
+    const captions = [...area.querySelectorAll(prose)].filter(el => visibleBox(doc, el) && !taken(el)).slice(0, 2)
     captions.forEach(el => parts.push({ node: el, role: 'caption' }))
   }
   return parts
@@ -253,7 +255,16 @@ export function attachStage({ id, total, frame }) {
   const scene = frame.parentElement
   const media = matchMedia('(prefers-reduced-motion: no-preference)')
   const sheet = doc.createElement('style')
-  sheet.textContent = childCSS + (id === 'body4ai' ? `
+  sheet.textContent = childCSS + (id === 'proagents' ? `
+/* Real frames of the source canvas. The inert preview does not run its renderer. */
+.pa-hero__canvas {
+  width:100%!important; height:100%!important;
+  background:url('/project-stage/assets/proagents-hero-wide.webp') center / cover no-repeat;
+}
+@media (max-width:700px) {
+  .pa-hero__canvas { background-image:url('/project-stage/assets/proagents-hero-phone.webp'); }
+}
+` : '') + (id === 'body4ai' ? `
 /* The embedded copy must not run its own entrance over the cursor's edits. */
 .hero-kicker, .hero-copy h1, .hero-description, .hero-actions, .hero-visual, .hero-visual [style*="animation-delay"] {
   animation: none !important;

@@ -100,6 +100,14 @@ async function check(browser,name,width,height,reducedMotion){
     assert(geometry.separate,'project controls must not cover the original page')
     assert(geometry.targets.every(([w,h])=>w>=44&&h>=44),'project controls need at least 44×44px')
     assert(details.preview>0 && details.preview<details.sourceHeight-details.h,slug+' must stop before the source footer')
+    if(slug==='proagents')assert(await scene.evaluate(async n=>{
+      const f=n.querySelector('iframe'),c=f.contentDocument.querySelector('.pa-hero__canvas');
+      const asset=f.contentWindow.getComputedStyle(c).backgroundImage;
+      const image=new f.contentWindow.Image();
+      image.src=asset.slice(5,-2);
+      await image.decode();
+      return asset.includes('proagents-hero-') && image.naturalWidth>300;
+    }),'source canvas artwork must survive without running scripts')
     if(slug==='garage')assert(await scene.evaluate(n=>{
       const d=n.querySelector('iframe').contentDocument
       const lines=[...d.querySelectorAll('.w26-cut--situation .sc-split__i')]
@@ -113,6 +121,7 @@ async function check(browser,name,width,height,reducedMotion){
       await p.waitForFunction(id=>document.querySelector('[data-logo-companion]')?.dataset.logoSection===id,slug)
       assert(await solid.evaluate(n=>n.isConnected && n.getBoundingClientRect().width>0))
       await p.waitForFunction(w=>document.querySelector('[data-logo-solid]').getBoundingClientRect().width<w*.65,initial.width)
+      if(slug==='proagents')assert.equal(await scene.evaluate(n=>n.querySelector('iframe').contentDocument.querySelector('.pa-hero__lede').dataset.evPart),'caption','ProAgents prose should be typed, never dragged as artwork')
       const mid=await scene.evaluate(n=>[...n.querySelector('iframe').contentDocument.querySelectorAll('[data-ev-part]')].map(x=>Number(x.style.getPropertyValue('--ev-step'))))
       assert(mid.some(x=>x<.95))
       if(slug==='kitty'){

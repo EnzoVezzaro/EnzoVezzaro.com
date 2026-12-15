@@ -12,7 +12,6 @@ function Mark() {
 
 function Index() {
   return <>
-    <ProjectReel />
     <section id="notes" className={s.notes}>
       <small>02 / About</small>
       <div>
@@ -25,7 +24,6 @@ function Index() {
         </details>
       </div>
     </section>
-    <ClosingScene />
   </>
 }
 
@@ -56,7 +54,11 @@ export default function Edition({ step, replay, reset }) {
         {step === 10 && <><button onClick={replay}><span aria-hidden="true">↺</span> Replay the rebuild</button>
           <button onClick={reset}>Back to classic</button></>}
       </div>
-      {step >= 8 && <Index />}
     </div>
+    {step >= 8 && <>
+      <ProjectReel />
+      <div className={s.wrap}><Index /></div>
+      <ClosingScene />
+    </>}
   </div>
 }

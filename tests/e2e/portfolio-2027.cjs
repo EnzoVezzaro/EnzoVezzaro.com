@@ -49,7 +49,7 @@ async function verify(browser, name, width, height, reducedMotion = 'no-preferen
   assert.equal(await focused(p.locator('#hero-title')), true)
   assert.equal(await p.locator('[data-step]').getAttribute('data-step'), '10')
   assert.equal(await p.locator('[data-case]').count(), 5)
-  assert.equal(await p.locator('[data-case] a').count(), 5)
+  assert.equal(await p.locator('[data-case] a[href^=https]').count(), 5)
   assert.equal(await p.locator('[data-agent]').count(), 0)
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width)
   assert(await p.locator('h1 span').evaluate(e => e.getBoundingClientRect().right <= innerWidth))
@@ -74,28 +74,48 @@ async function verify(browser, name, width, height, reducedMotion = 'no-preferen
   await p.locator('#work').evaluate(el => el.scrollIntoView())
   await screen('work')
   for (const [i, item] of (await p.locator('[data-case]').all()).entries()) {
-    await item.scrollIntoViewIfNeeded()
+    const stage = item.locator(':scope > div')
     const art = item.locator('img')
     await art.evaluate(img => img.decode())
-    assert.equal(await art.evaluate(img => img.naturalWidth), width <= 560 && i !== 2 ? 540 : 1440)
-    assert.equal(new URL(await item.locator('a').getAttribute('href')).protocol, 'https:')
-    if (name === 'desktop') {
+    assert.equal(await art.evaluate(img => img.naturalWidth), width < height && i !== 2 ? 440 : 1440)
+    const originalLink = item.locator('a[href^=https]')
+    assert.equal(new URL(await originalLink.getAttribute('href')).protocol, 'https:')
+    if (reducedMotion === 'no-preference') {
       const position = v => item.evaluate((el, value) => {
-        const sticky = parseFloat(getComputedStyle(el.firstElementChild).top)
-        window.scrollTo(0, scrollY + el.getBoundingClientRect().top - sticky +
+        window.scrollTo(0, scrollY + el.getBoundingClientRect().top +
           (el.offsetHeight - el.firstElementChild.offsetHeight) * value)
       }, v)
-      await position(.19)
-      await p.waitForFunction(el => el.style.getPropertyValue('--cut') > .14 &&
-        el.style.getPropertyValue('--cut') < .27, await item.elementHandle())
+      const progress = async (value, from, to) => {
+        await position(value)
+        await p.waitForFunction(([id, a, b]) => {
+          const n = Number(document.getElementById(id).style.getPropertyValue('--cut'))
+          return n >= a && n <= b
+        }, [await item.getAttribute('id'), from, to])
+      }
+      await progress(.22, .19, .24)
+      const bounds = await stage.boundingBox()
+      assert(bounds.x >= -.5 && bounds.x < .5 && Math.abs(bounds.y) < 1)
+      assert(Math.abs(bounds.width - width) < 1 && Math.abs(bounds.height - height) < 1)
+      assert.equal(await stage.evaluate(el => getComputedStyle(el).position), 'sticky')
       assert.equal(await item.locator('[data-build-cursor]').count(), 3)
       assert(await item.locator('[data-build-cursor]').first().evaluate(el => Number(getComputedStyle(el).opacity) > .2))
-      await position(.81)
-      await p.waitForFunction(el => el.style.getPropertyValue('--cut') > .75, await item.elementHandle())
-      assert(await item.locator('a').evaluate(a => a.getBoundingClientRect().bottom <= innerHeight))
-      await screen('project-' + (i + 1))
+      const early = await item.locator('picture').evaluate(el => getComputedStyle(el).maskSize)
+      assert(!early.startsWith('100% 30%, 100% 42%, 100% 30%'))
+      if (i === 0 && name !== 'small') await screen('project-building')
+      await progress(.80, .77, .83)
+      const late = await item.locator('picture').evaluate(el => getComputedStyle(el).maskSize)
+      assert.equal(late, '100% 30%, 100% 42%, 100% 30%')
+      assert(await originalLink.evaluate(a => a.getBoundingClientRect().bottom <= innerHeight))
+      assert(await item.locator('[data-build-cursor]').evaluateAll(els => els.every(el => Number(getComputedStyle(el).opacity) === 0)))
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width)
+      if (name === 'desktop' || i === 0) await screen('project-' + (i + 1))
+      if (i === 0) {
+        await progress(.09, .06, .12)
+        assert.notEqual(await item.locator('picture').evaluate(el => getComputedStyle(el).maskSize), late)
+      }
     } else {
-      assert.equal(await item.first().evaluate(el => getComputedStyle(el.firstElementChild).position), 'static')
+      assert.equal(await stage.evaluate(el => getComputedStyle(el).position), 'relative')
+      assert.equal(await item.locator('picture').evaluate(el => getComputedStyle(el).maskImage), 'none')
     }
   }
   await p.getByText('What the ten agents changed').click()

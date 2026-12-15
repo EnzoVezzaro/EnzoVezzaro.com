@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import s from '../../styles/OriginalProjects.module.css'
+import ProjectCursorCrew from './project-cursor-crew'
 
 const items = [
   ['kitty','Kitty Game Composer','https://kitty-game-composer.vercel.app/'],
@@ -25,6 +26,10 @@ html[data-ev-motion] [data-ev-part] {
   translate:0 calc((1 - var(--ev-progress)) * 14px);
 }
 html[data-ev-motion] [data-ev-part="image"] { translate:calc((1 - var(--ev-progress)) * 25px) 0; }
+html[data-ev-motion] [data-ev-work] { transition:opacity .34s ease, translate .38s ease!important; }
+html[data-ev-motion] [data-ev-work="placing"] {
+  opacity:.48!important; translate:0 8px; outline:1px solid #3ddca36b; outline-offset:3px;
+}
 `
 const targetSelectors = {
   kitty: ['header.nav','#hero-h','.hero__logo','.hero a.btn--primary, main a.btn--primary'],
@@ -78,7 +83,7 @@ function useOriginalStage(id, ref, loaded) {
     doc.head.append(sheet)
     let parts=selectParts(doc,id)
     total.dataset.originalParts=parts.filter(p=>!p.quiet).length
-    let raf=0, metrics, previous=-1, boxes=[]
+    let raf=0, metrics, previous=-1
     function layout() {
       if (previous < 1) {
         for (const {node} of parts) node.removeAttribute('data-ev-part')
@@ -91,12 +96,6 @@ function useOriginalStage(id, ref, loaded) {
       metrics={travel, build:h*1.48, tour:Math.max(h*.78,travel*1.02)+h*.27, hold:h*.34}
       if(!media.matches) return
       total.style.setProperty('--scene-distance', (metrics.build+metrics.tour+metrics.hold)+'px')
-      boxes = parts.map(({node,index,quiet}) => {
-        if (quiet) return null
-        const bounds=node.getBoundingClientRect()
-        return [index,Math.max(10,Math.min(scene.clientWidth-77,bounds.left+bounds.width*(index===2?.63:.23))),
-          Math.max(15,Math.min(h-96,bounds.top+frame.contentWindow.scrollY+Math.min(100,bounds.height*.72)))]
-      }).filter(Boolean)
       schedule()
     }
     function draw() {
@@ -119,14 +118,7 @@ function useOriginalStage(id, ref, loaded) {
         const portion=progress(p,quiet?start+.06:start,end)
         node.style.setProperty('--ev-step',smooth(progress(portion,.2,.83)))
       })
-      crew.forEach(([, , , start,end],i)=>{
-        const k=progress(p,start,end)
-        const box=boxes.find(b=>b[0]===i)
-        total.style.setProperty('--vx-'+i, (box?.[1]??26)+'px')
-        total.style.setProperty('--vy-'+i, (box?.[2]??46)+'px')
-        total.style.setProperty('--show-'+i, box?progress(k,0,.19)*(1-progress(k,.77,1)):0)
-        total.style.setProperty('--move-'+i,smooth(k))
-      })
+
     }
     function schedule(){if(!raf&&media.matches)raf=requestAnimationFrame(draw)}
     function sync(){
@@ -176,11 +168,6 @@ function OriginalStage({ item, i }) {
   return <article ref={ref} id={'project-'+id} data-original-project={id} className={s.chapter} aria-label={title}>
     <div className={s.screen}>
       {active && <iframe title={title + ' original page'} src={'/project-stage/'+id+'.html'} onLoad={()=>setLoaded(true)} sandbox="allow-same-origin" tabIndex="-1"/>}
-      <div className={s.cursors} aria-hidden="true">{crew.map(([worker,action,color],j)=><div key={worker} className={s.cursor} data-original-agent={worker}
-        style={{'--color':color,'--x':'var(--vx-'+j+',0px)','--y':'var(--vy-'+j+',0px)','--travel':'var(--move-'+j+',0)','--show':'var(--show-'+j+',0)','--dx':(j%2===0?-66:58)+'px','--dy':(j<2?-42:55)+'px'}}>
-        <svg width="21" height="24" viewBox="0 0 21 24"><path d="M2 2l16 11-7 1-2 7z" fill="currentColor" stroke="#0c1116" strokeWidth="1.4"/></svg>
-        <span>{worker}<b>{action}</b></span>
-      </div>)}</div>
       <div className={s.navigation}>
         <span><b>0{i+1} / 05</b><span>{title}</span></span>
         <nav aria-label={title+' controls'}>
@@ -193,7 +180,8 @@ function OriginalStage({ item, i }) {
   </article>
 }
 export default function OriginalProjects(){
-  return <section id="work" className={s.reel} aria-labelledby="work-title">
+  const deck=useRef(null)
+  return <section ref={deck} id="work" className={s.reel} aria-labelledby="work-title">
     <header className={s.intro}>
       <small>01 / SELECTED WORK</small>
       <h2 id="work-title">The original<br/>sites<span>.</span></h2>
@@ -201,5 +189,6 @@ export default function OriginalProjects(){
       <a href="#project-kitty">Start with Kitty ↓</a>
     </header>
     {items.map((item,i)=><OriginalStage key={item[0]} item={item} i={i}/>)}
+    <ProjectCursorCrew deck={deck}/>
   </section>
 }

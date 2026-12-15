@@ -4,6 +4,12 @@ The site starts on the unmodified classic homepage. The 2027 edition restores th
 
 The outer page targets actual elements of each document: its own navigation, headline, artwork or content, and action. Cursor paths are measured against those elements. Once the page has been assembled, native scrolling moves through that document itself. The motion is reversible. Next and Open original remain visible throughout. The static, responsive preview does not run the source site's JavaScript; use Open original for fully interactive features. On AI Garage, the long sticky setup lane is flattened while preserving its original selected setup and authored sections.
 
+## Continuous motion
+
+The original-project section uses one fixed cursor crew adapted from AI Garage NYC’s `src/v2026/CardCursors.tsx` (`cac9bb2`): persistent cursor elements, live DOM targets and frame-rate-independent damping. The crew follows the visible original document into its subsequent sections, finishing newly encountered targets and keeping the same identities through project boundaries. Unlike the reference, the crew does not fade out between work zones. The four static markers stay visible with reduced motion without moving between targets.
+
+The supplied logo follows the page as an extruded 3D medallion, using the desktop/mobile anchor-and-damping pattern of AI Garage NYC’s `Companion.tsx`. It uses the original image, is non-interactive so it does not steal page input, and displays a flat fallback for reduced motion.
+
 ## Refresh a copy
 
 `node scripts/capture-project-stage.cjs [kitty|proagents|quisqueya|body4ai|garage]` uses a fresh unauthenticated Chromium context to capture the public document and fetch its assets. Set `PORTFOLIO_PLAYWRIGHT` or `CHROME_EXECUTABLE` when using an existing installation. Review visual output and commit the generated documents and assets together. No website is written to or deployed by the capture script.

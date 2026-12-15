@@ -5,11 +5,12 @@
 .chapter { width:100%; }
 .screen { width:100%; position:relative; height:100vh; height:100dvh; isolation:isolate; background:#101820; }
 .screen iframe { display:block; width:100%; height:100%; border:0; background:#101820; }
-.cursors { position:absolute; inset:0; pointer-events:none; overflow:hidden; display:none; }
-.cursor { position:absolute; left:var(--x); top:var(--y); color:var(--color); opacity:var(--show);
-  transform:translate3d(calc((1 - var(--travel)) * var(--dx)),calc((1 - var(--travel)) * var(--dy)),0); }
-.cursor span { display:flex; gap:7px; width:max-content; margin:-4px 0 0 10px; padding:4px 6px; border-radius:0 4px 4px 4px; background:var(--color); color:#10171d; font:700 10px var(--font-accent); }
-.cursor b { font:500 10px var(--font-accent); }
+.sharedCrew { position:fixed; inset:0; pointer-events:none; z-index:21; overflow:hidden; visibility:hidden; }
+.sharedCrew[data-crew-visible] { visibility:visible; }
+.walker { position:absolute; left:0; top:0; color:var(--color); will-change:transform; }
+.walker svg { filter:drop-shadow(0 0 2px #f1fff5); }
+.walker span { display:flex; gap:6px; width:max-content; margin:-5px 0 0 13px; padding:4px 6px; border-radius:0 4px 4px 4px; background:var(--color); color:#10171d; border:1px solid #173126; font:700 10px var(--font-accent); box-shadow:0 2px 6px #0a13276b; }
+.walker b { font:500 10px var(--font-accent); }
 .navigation { position:absolute; z-index:3; left:50%; bottom:max(12px,env(safe-area-inset-bottom)); transform:translateX(-50%);
   width:min(94%,640px); min-height:46px; display:flex; justify-content:space-between; align-items:center; gap:6px 13px; padding:0 13px;
   background:#111923; border:1px solid #637b84; border-radius:7px; color:#eef5f7; box-shadow:0 12px 34px #0005; overflow:hidden; }
@@ -23,10 +24,10 @@
   .chapter[data-original-motion] { min-height:calc(100dvh + var(--scene-distance, 240dvh)); }
   .chapter[data-original-motion] .screen { position:sticky; top:0; }
   .chapter[data-original-motion] iframe { pointer-events:none; }
-  .chapter[data-original-motion] .cursors, .chapter[data-original-motion] .navigation i { display:block; }
+  .chapter[data-original-motion] .navigation i { display:block; }
 }
 @media (max-width:520px) {
-  .cursor b { display:none; }
+  .walker b { display:none; }
   .navigation { padding-inline:8px; }
   .navigation b { display:none; }
 }

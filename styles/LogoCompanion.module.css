@@ -1,0 +1,76 @@
+.companion {
+  --ev-diameter: clamp(65px, 6.8vw, 112px);
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: clip;
+}
+.tracker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ev-diameter);
+  aspect-ratio: 1;
+  perspective: 460px;
+  visibility: hidden;
+  transform: translate3d(calc(var(--ev-x, 0px) - var(--ev-diameter) / 2), calc(var(--ev-y, 0px) - var(--ev-diameter) / 2), 0) scale(var(--ev-scale, 1));
+  will-change: transform;
+}
+.companion[data-logo-ready] .tracker { visibility: visible; }
+.coin {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(var(--ev-ry, -21deg)) rotateX(var(--ev-rx, 12deg)) rotateZ(var(--ev-rz, -3deg));
+  will-change: transform;
+}
+.front, .back, .rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.front, .back { backface-visibility: hidden; }
+.front { transform: translateZ(6px); }
+.back { transform: rotateY(180deg) translateZ(6px); }
+.front img, .back img, .still {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0;
+  filter: none;
+}
+.front::after, .back::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(148deg,#fff8dc3b 0%,#ffbfb50e 22%,transparent 33% 67%,#21000337 100%);
+  box-shadow: inset 0 0 0 .75px #fff3e64d, inset 0 -1.5px 2px #1d030337;
+}
+.rim {
+  transform: translateZ(var(--ev-edge-z)) scale(.994);
+  background: conic-gradient(from 25deg,#6f1218,#c84d4a,#e57865,#951f24,#6e171b,#b84442,#8c2025,#6f1218);
+  box-shadow: inset 0 0 0 .7px #2b04063d;
+}
+.still { display: none; }
+@media (max-width: 767px) {
+  .companion { --ev-diameter: clamp(38px, 13.1vw, 66px); }
+  .tracker { perspective: 340px; }
+  .front { transform: translateZ(4px); }
+  .back { transform: rotateY(180deg) translateZ(4px); }
+  .rim { transform: translateZ(calc(var(--ev-edge-z) * .63)) scale(.994); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .companion {
+    position: relative;
+    inset: auto;
+    display: flex;
+    justify-content: flex-end;
+    padding: 16px 5.5vw;
+    border-top: 1px solid #b5d8dc1f;
+  }
+  .tracker { display: none; }
+  .companion .still { display: block; width: 42px; height: 42px; }
+}

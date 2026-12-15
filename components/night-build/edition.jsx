@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Sculpture from './sculpture'
 import OriginalProjects from './original-projects'
+import LogoCompanion from './logo-companion'
 import { ClosingScene } from './project-reel'
 import { crew } from './crew'
 import s from '../../styles/Portfolio2027.module.css'
@@ -60,6 +61,7 @@ export default function Edition({ step, replay, reset }) {
       <OriginalProjects />
       <div className={s.wrap}><Index /></div>
       <ClosingScene />
+      {step === 10 && <LogoCompanion />}
     </>}
   </div>
 }

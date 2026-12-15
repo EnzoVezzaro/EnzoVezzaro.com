@@ -41,6 +41,10 @@ async function check(browser,name,width,height,reducedMotion){
   if(reducedMotion==='no-preference')assert.match(initial.pose,/matrix3d/)
   else assert.equal(initial.pose,'none')
   assert.equal(await logo.evaluate(n=>getComputedStyle(n).pointerEvents),'none')
+  assert(await p.locator('#hero').evaluate(hero=>{
+    const logoLayer=Number(getComputedStyle(hero.querySelector('[data-logo-solid]').parentElement).zIndex);
+    return [...hero.querySelectorAll('h1 b')].every(line=>Number(getComputedStyle(line).zIndex)>logoLayer);
+  }),'the traveling logo must not cover either line of the name')
   await shot('restored-hero')
   const reservedTracks=await p.locator('[data-original-project]').evaluateAll(nodes=>nodes.map(n=>n.clientHeight))
   // Jump over previews before their underlying documents have loaded.

@@ -133,7 +133,7 @@ async function check(browser,name,width,height,reducedMotion){
           const d=n.querySelector('iframe').contentDocument
           const target=role=>d.querySelector('[data-ev-part="'+role+'"]')
           const title=target('title'), image=target('image'), link=target('link')
-          return { text:title.style.clipPath, art:image.style.translate, button:link.style.translate,
+          return { text:title.style.clipPath, art:image.style.translate, button:link.style.translate || link.style.clipPath,
             alpha:[title,image,link].map(x=>x.style.opacity),
             step:Number(title.style.getPropertyValue('--ev-step')) }
         })
@@ -152,6 +152,7 @@ async function check(browser,name,width,height,reducedMotion){
         assert(pickup.art && moved.art && pickup.art!==moved.art)
         const held=await seek(.78), landed=await seek(.97)
         assert(held.button && !landed.button && !landed.art && !landed.text)
+        if(width<600)assert.match(held.button,/^polygon/,'mobile controls build in place without crossing text')
         assert.deepEqual(held.alpha,['','',''])
         assert.deepEqual(await seek(.34),next)
         await assertSameVisibleCrew()

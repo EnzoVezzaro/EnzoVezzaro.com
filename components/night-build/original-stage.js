@@ -158,7 +158,9 @@ function clipBox(doc, el, view, shift) {
 }
 
 function heroKind(role, r, view) {
-  if (role === 'frame') return 'marquee'
+  // A full-width button has no clear landing lane on a narrow screen.
+  // Draw it at its real position instead of dragging it over the copy.
+  if (role === 'frame' || (role === 'link' && view.w < 600)) return 'marquee'
   if (role === 'title' || role === 'caption') return 'type'
   if (role === 'image' && (r.height > view.h * 0.8 || r.width * r.height > view.w * view.h * 0.5)) return 'marquee'
   return 'drag'

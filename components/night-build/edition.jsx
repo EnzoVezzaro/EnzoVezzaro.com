@@ -1,15 +1,8 @@
 import Link from 'next/link'
 import Sculpture from './sculpture'
+import ProjectReel, { ClosingScene } from './project-reel'
 import { crew } from './crew'
 import s from '../../styles/Portfolio2027.module.css'
-
-const work = [
-  ['Kitty Game Composer', 'Creative tools', 'Make, test and play games in the same workspace.', 'https://github.com/EnzoVezzaro/game-composer'],
-  ['ProAgents', 'Open source', 'Give an AI agent a job description it can put to work.', 'https://github.com/EnzoVezzaro/proagents'],
-  ['Quisqueya', 'Browser game', 'Explore Dominican history on foot, then visit the museum you unlock along the way.', 'https://enzovezzaro.github.io/Quisqueya/'],
-  ['Body4AI', 'Hardware reviews', 'See what an AI device actually does before you buy it.', 'https://www.body4ai.com/'],
-  ['AI Garage NYC', 'Local AI', 'Choose hardware and get AI running on your own machine, together.', 'https://aigarage.nyc/'],
-]
 
 function Mark() {
   return <svg width="53" height="30" viewBox="0 0 53 30" aria-hidden="true" fill="currentColor">
@@ -19,20 +12,7 @@ function Mark() {
 
 function Index() {
   return <>
-    <section id="work" className={s.work} aria-labelledby="work-title">
-      <div className={s.spine}>
-        <small>01 / Projects</small>
-        <h2 id="work-title">Selected<br />work<span>.</span></h2>
-      </div>
-      <div>{work.map(([name, kind, line, url], i) =>
-        <a className={s.project} key={name} href={url}>
-          <small>0{i + 1} &nbsp; {kind}</small>
-          <h3>{name}</h3>
-          <p>{line}</p>
-          <span aria-hidden="true">↗</span>
-        </a>)}
-      </div>
-    </section>
+    <ProjectReel />
     <section id="notes" className={s.notes}>
       <small>02 / About</small>
       <div>
@@ -45,13 +25,7 @@ function Index() {
         </details>
       </div>
     </section>
-    <footer id="contact" className={s.contact}>
-      <small>03 / Contact</small>
-      <a href="mailto:enzo-vezzaro@live.it">Get in touch <span>↗</span></a>
-      <div><span>Enzo Vezzaro © 2027</span><a href="https://github.com/EnzoVezzaro">GitHub ↗</a>
-        <a href="https://www.linkedin.com/in/enzo-vezzaro/">LinkedIn ↗</a>
-        <a href="/llms.txt">Agent notes ↗</a></div>
-    </footer>
+    <ClosingScene />
   </>
 }
 

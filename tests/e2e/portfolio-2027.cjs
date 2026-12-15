@@ -48,7 +48,8 @@ async function verify(browser, name, width, height, reducedMotion = 'no-preferen
   await replay.waitFor()
   assert.equal(await focused(p.locator('#hero-title')), true)
   assert.equal(await p.locator('[data-step]').getAttribute('data-step'), '10')
-  assert.equal(await p.locator('#work a').count(), 5)
+  assert.equal(await p.locator('[data-case]').count(), 5)
+  assert.equal(await p.locator('[data-case] a').count(), 5)
   assert.equal(await p.locator('[data-agent]').count(), 0)
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width)
   assert(await p.locator('h1 span').evaluate(e => e.getBoundingClientRect().right <= innerWidth))
@@ -72,6 +73,31 @@ async function verify(browser, name, width, height, reducedMotion = 'no-preferen
   }
   await p.locator('#work').evaluate(el => el.scrollIntoView())
   await screen('work')
+  for (const [i, item] of (await p.locator('[data-case]').all()).entries()) {
+    await item.scrollIntoViewIfNeeded()
+    const art = item.locator('img')
+    await art.evaluate(img => img.decode())
+    assert.equal(await art.evaluate(img => img.naturalWidth), width <= 560 && i !== 2 ? 540 : 1440)
+    assert.equal(new URL(await item.locator('a').getAttribute('href')).protocol, 'https:')
+    if (name === 'desktop') {
+      const position = v => item.evaluate((el, value) => {
+        const sticky = parseFloat(getComputedStyle(el.firstElementChild).top)
+        window.scrollTo(0, scrollY + el.getBoundingClientRect().top - sticky +
+          (el.offsetHeight - el.firstElementChild.offsetHeight) * value)
+      }, v)
+      await position(.19)
+      await p.waitForFunction(el => el.style.getPropertyValue('--cut') > .14 &&
+        el.style.getPropertyValue('--cut') < .27, await item.elementHandle())
+      assert.equal(await item.locator('[data-build-cursor]').count(), 3)
+      assert(await item.locator('[data-build-cursor]').first().evaluate(el => Number(getComputedStyle(el).opacity) > .2))
+      await position(.81)
+      await p.waitForFunction(el => el.style.getPropertyValue('--cut') > .75, await item.elementHandle())
+      assert(await item.locator('a').evaluate(a => a.getBoundingClientRect().bottom <= innerHeight))
+      await screen('project-' + (i + 1))
+    } else {
+      assert.equal(await item.first().evaluate(el => getComputedStyle(el.firstElementChild).position), 'static')
+    }
+  }
   await p.getByText('What the ten agents changed').click()
   assert.equal(await p.locator('#notes details li').count(), 10)
   await p.locator('#contact').scrollIntoViewIfNeeded()

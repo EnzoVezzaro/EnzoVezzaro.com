@@ -116,13 +116,13 @@
 .night a, .night button { transition: color .2s, background-color .2s; }
 .night :is(a, button, summary):hover { color: var(--ice); }
 .night small { font: 400 12px var(--font-accent); text-transform: uppercase; letter-spacing: .07em; color: var(--mist); }
-.night :is(h1, h2) span, .contact span, .top sup, .rail button span { color: var(--ice); }
-.top, .top nav, .rail, .contact div { display: flex; align-items: center; }
+.night :is(h1, h2) span, .top sup, .rail button span { color: var(--ice); }
+.top, .top nav, .rail { display: flex; align-items: center; }
 .top { min-height: clamp(72px, 10vh, 105px); border-bottom: 1px solid var(--line); gap: 16px; }
 .top svg { display: block; margin: 0; }
 .top > a { align-content: center; }
 .top nav { margin-left: auto; gap: clamp(19px,3vw,50px); }
-.top nav a, .contact div a, .rail button, .copy a { font-size: 14px; font-weight: 600; letter-spacing: -.025em; line-height: 44px; }
+.top nav a, .rail button, .copy a { font-size: 14px; font-weight: 600; letter-spacing: -.025em; line-height: 44px; }
 .top sup { vertical-align: super; margin-left: 4px; font: 10px var(--font-accent); }
 .hero {
   display: grid;
@@ -163,29 +163,15 @@
 .rail button { color: var(--mist); font-size: 13px; }
 .rail button span { margin-right: 3px; font-size: 18px; vertical-align: middle; }
 
-.work, .notes { display: grid; grid-template-columns: 38% 1fr; padding-block: clamp(90px,10vw,190px); border-bottom: 1px solid var(--line); }
-.spine { position: sticky; top: 12vh; align-self: start; }
+.notes { display: grid; grid-template-columns: 38% 1fr; padding-block: clamp(90px,10vw,190px); border-bottom: 1px solid var(--line); }
 .night h2 { font-size: clamp(42px,6vw,108px); line-height: .97; letter-spacing: -.074em; font-weight: 700; }
-.spine h2 { margin-top: 30px; }
-.project { position: relative; display: block; padding: 36px 54px 42px 0; border-top: 1px solid var(--line); transition: border-color .25s; }
-.project:hover { border-color: var(--ice); }
-.project small { color: var(--ice); }
-.project h3 { font-weight: 700; font-size: clamp(30px,4vw,70px); letter-spacing: -.067em; margin: .3em 0 .17em; transition: color .25s; }
-.project:hover h3 { color: var(--ice); }
-.project p, .notes p { color: var(--mist); font-weight: 400; font-size: clamp(16px,1.36vw,21px); line-height: 1.5; max-width: 36em; }
-.project > span { position: absolute; top: 34px; right: 0; font-size: clamp(23px,2.5vw,42px); transition: transform .25s; }
-.project:hover > span { transform: translateY(-6px); }
-.notes p { margin: 24px 0; }
+.notes p { margin: 24px 0; color: var(--mist); font-size: clamp(16px,1.36vw,21px); line-height: 1.5; max-width: 36em; }
 .notes details { margin-top: 50px; padding: 22px 0; border-top: 1px solid var(--line); }
 .notes summary { font-weight: 600; }
 .notes summary::before { content: '+ '; color: var(--ice); }
 .notes details[open] summary::before { content: '− '; }
 .notes li { padding-block: 6px; font-size: 14px; }
 .notes strong { display: inline-block; min-width: 76px; font: 600 13px var(--font-accent); color: var(--ice); }
-.contact { padding-top: 80px; }
-.contact > a { font-size: min(12vw,210px); letter-spacing: -.069em; display: block; margin: 14px 0 65px -.04em; }
-.contact div { padding: 22px 0; gap: 25px; border-top: 1px solid var(--line); flex-wrap: wrap; }
-.contact div span { color: var(--mist); margin-right: auto; font-size: 14px; }
 
 @keyframes enter { from { opacity: .12; } to { opacity: 1; } }
 @keyframes lift { from { opacity: 0; transform: translateY(25px); } to { opacity: 1; transform: translateY(0); } }
@@ -228,15 +214,8 @@
   .next { right: 3%; bottom: 4%; font-size: 10px; }
   .rail { justify-content: space-between; min-height: 65px; gap: 10px; }
   .rail small { display: none; }
-  .work, .notes { display: block; padding: 65px 0; }
-  .spine { position: static; margin-bottom: 32px; }
+  .notes { display: block; padding: 65px 0; }
   .notes h2 { margin-top: 20px; }
-  .project { padding: 23px 26px 24px 0; }
-  .project > span { top: 22px; }
-  .project p { font-size: 15px; }
-  .contact div { gap: 0 15px; }
-  .contact div span { width: 100%; margin-bottom: 12px; }
-  .contact div a { font-size: 13px; }
 }
 @media (max-width: 370px), (max-width: 767px) and (max-height: 740px) {
   .launch { top: 24px; bottom: auto; left: calc(50% + 9px); right: auto; transform: translateX(-50%); gap: 7px; padding: 0 13px; height: 44px; font-size: 12px; }
@@ -247,5 +226,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .night, .night *, .launch { transition: none !important; animation: none !important; }
-  .study canvas, .study svg, .project:hover > span { transform: none; }
+  .study canvas, .study svg { transform: none; }
 }

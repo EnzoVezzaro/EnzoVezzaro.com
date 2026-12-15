@@ -52,7 +52,7 @@ async function check(browser,name,width,height,reducedMotion){
         sourceHeading:d.querySelector('h1')?.textContent,
         scripts:d.scripts.length,sandbox:f.getAttribute('sandbox'),bad:d.querySelectorAll('iframe,object,embed').length,
         external:d.defaultView.performance.getEntriesByType('resource').map(r=>r.name).filter(url=>!url.startsWith(location.origin+'/project-stage/')&&!url.startsWith('data:')),
-        p:d.querySelectorAll('[data-ev-part]').length}
+        build:Number(n.dataset.buildDistance), tour:Number(n.dataset.tourDistance)}
     })
     assert.match(details.sourceHeading,expected)
     assert.equal(details.scripts,0)
@@ -68,14 +68,42 @@ async function check(browser,name,width,height,reducedMotion){
       await p.waitForFunction(id=>document.querySelector('[data-logo-companion]')?.dataset.logoSection===id,slug)
       const mid=await scene.evaluate(n=>[...n.querySelector('iframe').contentDocument.querySelectorAll('[data-ev-part]')].map(x=>Number(x.style.getPropertyValue('--ev-step'))))
       assert(mid.some(x=>x<.95))
-      if(slug==='kitty')await shot('original-being-built')
-      await position(details.h*1.55)
+      if(slug==='kitty'){
+        await shot('original-being-built')
+        const edits=()=>scene.evaluate(n=>{
+          const d=n.querySelector('iframe').contentDocument
+          const target=role=>d.querySelector('[data-ev-part="'+role+'"]')
+          const title=target('title'), image=target('image'), link=target('link')
+          return { text:title.style.clipPath, art:image.style.translate, button:link.style.translate,
+            alpha:[title,image,link].map(x=>x.style.opacity),
+            step:Number(title.style.getPropertyValue('--ev-step')) }
+        })
+        // The cursor writes glyphs and moves real DOM, not a stack of opacity reveals.
+        const build=details.build
+        async function seek(part) {
+          await position(build*part)
+          await p.waitForFunction(y=>Math.abs(document.querySelector('#project-kitty').getBoundingClientRect().top+y)<2,build*part)
+          await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+          return edits()
+        }
+        const first=await seek(.25), next=await seek(.34)
+        assert(first.text && next.text && first.text!==next.text && next.step>first.step)
+        await p.waitForFunction(()=>document.querySelector('[data-guide="TYPE"] [data-caret]').getAttribute('visibility')==='visible')
+        const pickup=await seek(.51), moved=await seek(.60)
+        assert(pickup.art && moved.art && pickup.art!==moved.art)
+        const held=await seek(.78), landed=await seek(.97)
+        assert(held.button && !landed.button && !landed.art && !landed.text)
+        assert.deepEqual(held.alpha,['','',''])
+        assert.deepEqual(await seek(.34),next)
+        await assertSameVisibleCrew()
+      }
+      await position(details.build+8)
       await p.waitForFunction(k=>document.getElementById('project-'+k).dataset.phase==='walk',slug)
       assert(await scene.evaluate(n=>[...n.querySelector('iframe').contentDocument.querySelectorAll('[data-ev-part]')].every(x=>Number(x.style.getPropertyValue('--ev-step'))>.99)))
       await assertSameVisibleCrew()
       if(slug==='kitty'){
         const pose=await walkers.first().evaluate(n=>n.style.transform)
-        await position(details.h*3.04)
+        await position(details.build+details.h*1.25)
         await p.waitForFunction(()=>document.querySelector('#project-kitty iframe').contentWindow.scrollY>700)
         await p.waitForFunction(()=>document.querySelector('#project-kitty iframe').contentDocument.querySelector('[data-ev-work]'))
         await p.waitForFunction(start=>document.querySelector('[data-original-agent=FRAME]').style.transform!==start,pose)
@@ -84,10 +112,17 @@ async function check(browser,name,width,height,reducedMotion){
       }
       if(name==='desktop'||slug==='kitty')await shot(slug+'-original')
       const max=details.sourceHeight-details.h
-      await position(details.h*1.75+Math.max(details.h*.78,max*1.02)+2)
+      await position(details.build+details.tour+2)
       await p.waitForFunction(([id,y])=>document.getElementById('project-'+id).querySelector('iframe').contentWindow.scrollY>=y-16,[slug,max])
       await assertSameVisibleCrew()
       if(slug==='kitty' && name==='desktop')await shot('source-footer')
+      await position(details.build*.34)
+      await p.waitForFunction(id=>{
+        const n=document.getElementById('project-'+id), f=n.querySelector('iframe')
+        return n.dataset.phase==='build' && f.contentWindow.scrollY===0 &&
+          [...f.contentDocument.querySelectorAll('[data-ev-part]')].some(el=>Number(el.style.getPropertyValue('--ev-step'))<.9)
+      },slug)
+      await assertSameVisibleCrew()
     }else{
       assert.equal(await scene.evaluate(n=>n.querySelector('iframe').contentDocument.documentElement.hasAttribute('data-ev-motion')),false)
     }

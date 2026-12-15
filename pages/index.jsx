@@ -32,7 +32,7 @@ export default function HomePage() {
     if (!running) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     const advance = () => setStep(index => Math.min(index + 1, crew.length))
-    const timer = setInterval(advance, 720)
+    const timer = setInterval(advance, 510)
     const stop = () => change(crew.length)
     const key = event => {
       if (event.key === 'Escape') stop()

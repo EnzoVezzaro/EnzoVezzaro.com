@@ -68,7 +68,7 @@
   top: var(--top); left: var(--left); width: var(--width); height: var(--height);
   border: 1px solid var(--active);
   box-shadow: inset 0 0 0 1px #08151d52, 0 0 0 1px #08151d52;
-  transition: top .36s cubic-bezier(.22,.8,.25,1), left .36s cubic-bezier(.22,.8,.25,1), width .36s cubic-bezier(.22,.8,.25,1), height .36s cubic-bezier(.22,.8,.25,1);
+  transition: all .26s cubic-bezier(.2,.8,.2,1);
   opacity: var(--box,0);
 }
 .selection::before, .selection::after {
@@ -81,8 +81,7 @@
   position: absolute; left: var(--x); top: var(--y);
   color: var(--ink);
   filter: drop-shadow(0 3px 4px #0003);
-  opacity: .13;
-  animation: drift 3.8s ease-in-out var(--offset) alternate infinite;
+  animation: drift 2.2s ease-in-out var(--offset) alternate infinite;
   transition: left .34s cubic-bezier(.2,.8,.2,1), top .34s cubic-bezier(.2,.8,.2,1), opacity .3s;
 }
 .pointer svg { width: 22px; display: block; }
@@ -94,9 +93,9 @@
 }
 .pointer[data-active="true"] {
   left: var(--active-x,var(--x)); top: var(--active-y,var(--y));
-  animation: none; z-index: 1; opacity: 1;
+  animation: none; z-index: 1;
 }
-.pointer[data-applied="true"] { opacity: .23; }
+.pointer[data-applied="true"] { opacity: .45; }
 @keyframes drift { from { transform: translate(-3px, -9px); } to { transform: translate(10px, 12px); } }
 .dock {
   left: 50%; transform: translateX(-50%);

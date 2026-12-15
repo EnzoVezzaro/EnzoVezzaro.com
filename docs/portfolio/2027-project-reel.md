@@ -1,19 +1,17 @@
-# Vezzaro / Studio 27
+# 2027 portfolio: original project pages
 
-The classic homepage stays intact. **Run the 2027 rebuild** opens Studio 27. The browser measures real DOM targets and choreographs the cursors around the navigation, live typography, SVG signal plate and project link. The edition is original React, SVG and CSS, not a stock component or a runtime AI call.
+The site starts on the unmodified classic homepage. The 2027 edition restores the previous Night Build hero and closing scene. **Work** does not put projects into generic cards or reconstruct them from screenshots. Each scene is a viewport-sized, locally hosted copy of the public project's original rendered document, using the project's own HTML, CSS, typography and image assets. Quisqueya shows its original public GitHub repository.
 
-**Work** uses a native scrolling editorial layout. Each project stages four real elements: FRAME draws its structure, TYPE sets its headline, IMAGE places its artwork, and LINK connects the actual actions. The same four named roles return in the closing workshop, with a pause control and a working light. The no-motion path skips the opening animation, displays project content immediately and keeps the closing cursors static.
+The outer page targets actual elements of each document: its own navigation, headline, artwork or content, and action. Cursor paths are measured against those elements. Once the page has been assembled, native scrolling moves through that document itself. The motion is reversible. Next and Open original remain visible throughout. The static, responsive preview does not run the source site's JavaScript; use Open original for fully interactive features. On AI Garage, the long sticky setup lane is flattened while preserving its original selected setup and authored sections.
 
-The design references were MotionSites (art direction and pacing), the public Framer Agent Animation demo (legible placement against live elements) and Enzo’s AI Garage NYC 2026 site (cursor work and the layered close). No component code or design template was purchased or copied.
+## Refresh a copy
 
-## Original pages and artwork
-
-The projects' live websites are linked. **Full landing page** or **Full repository** opens a full-height, desktop/phone-specific visual capture in a native dialog. It is a visual preview, not an iframe. Quisqueya links to the live game and previews its public source repository. AI Garage’s animated original is represented by its actual ten scroll states to avoid blank tracks from pinned sections. All project screenshots/assets are from Enzo’s own public project sites or assets; the ProAgents terminal is a bespoke editorial illustration, not claimed as a literal console screenshot.
+`node scripts/capture-project-stage.cjs [kitty|proagents|quisqueya|body4ai|garage]` uses a fresh unauthenticated Chromium context to capture the public document and fetch its assets. Set `PORTFOLIO_PLAYWRIGHT` or `CHROME_EXECUTABLE` when using an existing installation. Review visual output and commit the generated documents and assets together. No website is written to or deployed by the capture script.
 
 - Kitty: https://kitty-game-composer.vercel.app/
 - ProAgents: https://proagents.reposell.dev/
-- Quisqueya repository: https://github.com/EnzoVezzaro/Quisqueya
+- Quisqueya: https://github.com/EnzoVezzaro/Quisqueya
 - Body4AI: https://www.body4ai.com/
 - AI Garage NYC: https://aigarage.nyc/#/2026
 
-Browser regression: `tests/e2e/portfolio-2027.cjs` exercises the classic → Studio transition, projects, full capture scroll, Escape and focus restoration, the footer light and pause controls, reduced motion and return to the classic site.
+The frames use same-origin access only for parent-controlled motion, no allow-scripts or top navigation; a separate CSP blocks scripts, external resources and form actions. The generated copies carry a noindex directive. The Playwright regression checks the original heading, real scroll height, successful movement to footer, cursor motion, same-origin asset isolation, and preserved portfolio hero and footer.

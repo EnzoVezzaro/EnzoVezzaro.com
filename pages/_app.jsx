@@ -33,6 +33,7 @@ import '../styles/css/global.css'
  * @returns
  */
 export default function MyApp({ Component, pageProps }) {
+	if (Component.portfolioFrame) return <Component {...pageProps} />
 	return (
 		<>
 		<LazyMotion features={domAnimation}>

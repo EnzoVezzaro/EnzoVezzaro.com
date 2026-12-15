@@ -1,0 +1,15 @@
+# Enzo Vezzaro
+> New York-based software engineer with 10+ years of experience building web and mobile software, open-source tools, and practical AI projects.
+
+## Portfolio
+- [EnzoVezzaro.com](https://enzovezzaro.com/): Portfolio, writing and projects.
+- [Project archive](https://enzovezzaro.com/projects): Additional projects.
+- [Articles](https://enzovezzaro.com/articles): Writing and technical work.
+- [GitHub](https://github.com/EnzoVezzaro): Public repositories and contributions.
+
+## Selected work
+- [Kitty Game Composer](https://github.com/EnzoVezzaro/game-composer): Tools for building, testing and playing games.
+- [ProAgents](https://github.com/EnzoVezzaro/proagents): Reusable professional roles for AI agents.
+- [Quisqueya](https://enzovezzaro.github.io/Quisqueya/): A playable introduction to Dominican history.
+- [Body4AI](https://www.body4ai.com/): Independent AI hardware reviews and catalog.
+- [AI Garage NYC](https://aigarage.nyc/): Hands-on hardware selection and local AI setup.

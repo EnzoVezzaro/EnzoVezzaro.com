@@ -66,13 +66,13 @@ export function Cursors({ step, skip, finish, cancel }) {
       {crew.map(([name, , target, ink, x, y], index) =>
         <div key={name} className={s.pointer} data-agent={name} data-target={target}
           data-active={index === step} data-applied={step > index}
-          style={{ '--ink': ink, '--x': x + '%', '--y': y + '%', '--offset': -index * .31 + 's' }}>
+          style={{ '--ink': ink, '--x': x + 'vw', '--y': y + 'svh', '--offset': -index * .31 + 's' }}>
           <Pointer /><span>{name}</span>
         </div>)}
     </div>
     <div className={s.dock}>
       <div><small>{String(step + 1).padStart(2, '0')} / 10 · SIMULATION</small>
-        <strong>{action}</strong><i style={{ width: (step + 1) * 10 + '%' }} /></div>
+        <strong>{action}</strong><i style={{ '--build-progress': (step + 1) / 10 }} /></div>
       <button ref={skip} onClick={finish}>Skip animation</button>
       <button aria-label="Cancel" title="Cancel" onClick={cancel}>×</button>
     </div>

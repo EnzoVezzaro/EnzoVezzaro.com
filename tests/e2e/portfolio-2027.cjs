@@ -14,6 +14,7 @@ const projects = [
 ]
 async function check(browser,name,width,height,reducedMotion){
   const p=await browser.newPage({viewport:{width,height},reducedMotion})
+  p.setDefaultTimeout(12000)
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   const button=name=>p.getByRole('button',{name,exact:true})
@@ -41,8 +42,8 @@ async function check(browser,name,width,height,reducedMotion){
   else assert.equal(initial.pose,'none')
   assert.equal(await logo.evaluate(n=>getComputedStyle(n).pointerEvents),'none')
   await shot('restored-hero')
-  // Jump over frames that have not been measured yet; landing must survive
-  // their lazy loading and resulting changes to the outer scroll height.
+  const reservedTracks=await p.locator('[data-original-project]').evaluateAll(nodes=>nodes.map(n=>n.clientHeight))
+  // Jump over previews before their underlying documents have loaded.
   await p.locator('#navigation').getByRole('link',{name:'Contact ↗'}).click()
   await p.waitForFunction(()=>{
     const head=document.querySelector('#contact h2').getBoundingClientRect()
@@ -91,7 +92,13 @@ async function check(browser,name,width,height,reducedMotion){
     assert.equal(details.bad,0)
     assert.deepEqual(details.external,[])
     assert(details.sourceHeight>details.h*2)
-    assert(Math.abs(details.h-height)<=1)
+    assert(details.h<height && details.h>height-124,'the preview and the navigation occupy separate rows')
+    const geometry=await scene.evaluate(n=>{
+      const f=n.querySelector('iframe').getBoundingClientRect(), rail=n.querySelector('nav').parentElement.getBoundingClientRect()
+      return { separate:f.bottom<=rail.top+1, targets:[...n.querySelectorAll('nav a,nav button')].filter(x=>getComputedStyle(x).display!=='none').map(x=>[x.offsetWidth,x.offsetHeight]) }
+    })
+    assert(geometry.separate,'project controls must not cover the original page')
+    assert(geometry.targets.every(([w,h])=>w>=44&&h>=44),'project controls need at least 44×44px')
     assert(details.preview>0 && details.preview<details.sourceHeight-details.h,slug+' must stop before the source footer')
     if(slug==='garage')assert(await scene.evaluate(n=>{
       const d=n.querySelector('iframe').contentDocument
@@ -142,11 +149,9 @@ async function check(browser,name,width,height,reducedMotion){
       assert(await scene.evaluate(n=>[...n.querySelector('iframe').contentDocument.querySelectorAll('[data-ev-part]')].every(x=>Number(x.style.getPropertyValue('--ev-step'))>.99)))
       await assertSameVisibleCrew()
       if(slug==='kitty'){
-        const pose=await walkers.first().evaluate(n=>n.style.transform)
         await position(details.build+details.tour*.74)
         await p.waitForFunction(min=>document.querySelector('#project-kitty iframe').contentWindow.scrollY>min,details.preview*.5)
         await p.waitForFunction(()=>document.querySelector('#project-kitty iframe').contentDocument.querySelector('[data-ev-work]'))
-        await p.waitForFunction(start=>document.querySelector('[data-original-agent=FRAME]').style.transform!==start,pose)
         await assertSameVisibleCrew()
         await shot('crew-working-down-page')
       }
@@ -169,9 +174,13 @@ async function check(browser,name,width,height,reducedMotion){
       await scene.getByRole('button',{name:'Return to original hero'}).click()
       assert.equal(await scene.evaluate(n=>n.querySelector('iframe').contentWindow.scrollY),0)
     }
-    await scene.getByRole('link',{name:slug==='quisqueya'?'Visit GitHub ↗':'Visit site ↗'}).waitFor()
+    await scene.getByRole('link',{name:slug==='quisqueya'?'Visit GitHub':'Visit site'}).waitFor()
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
   }
+  assert.deepEqual(await p.locator('[data-original-project]').evaluateAll(nodes=>nodes.map(n=>n.clientHeight)),reservedTracks,'loading previews must not shift chapter anchors')
+  await p.locator('#project-kitty').getByRole('link',{name:'Next',exact:true}).click()
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'project-proagents')
+  assert.equal(await p.evaluate(()=>location.hash),'#project-proagents')
   const story=p.locator('#notes')
   await story.getByRole('heading',{name:'Still building.',exact:true}).waitFor()
   assert.equal(await story.getByRole('link',{name:/Read my manifesto/}).getAttribute('href'),'https://github.com/EnzoVezzaro/EnzoVezzaro/blob/main/MANIFIESTO.md')

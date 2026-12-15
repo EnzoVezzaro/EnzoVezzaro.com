@@ -268,11 +268,10 @@ export function attachStage({ id, total, frame }) {
   let parts = []
   let walk = []
   let metrics = null
-  let raf = 0
   let previous = -1
   let lastOffset = null
   let anchor = null
-  const api = { pose: null, sync: () => draw() }
+  const api = { pose: null, sync: draw }
   stages.set(total, api)
 
   const PROPS = [['clip', 'clip-path'], ['translate', 'translate'], ['scale', 'scale'], ['rotate', 'rotate']]
@@ -313,7 +312,7 @@ export function attachStage({ id, total, frame }) {
   }
 
   function layout() {
-    const h = scene.clientHeight
+    const h = frame.clientHeight
     const view = { w: win.innerWidth, h: win.innerHeight }
     const scrollY = win.scrollY
     restoreAll()
@@ -338,23 +337,21 @@ export function attachStage({ id, total, frame }) {
     doc.documentElement.removeAttribute('data-ev-measure')
     total.dataset.originalParts = parts.filter(p => p.role !== 'caption').length
     total.dataset.walkEdits = walk.length
-    const tour = (id === 'quisqueya' ? h * .98 : Math.max(h * .78, travel * .70)) + h * .22
-    metrics = { travel, build: h * 1.55, tour, hold: h * .24, view }
+    // The chapter reserves its whole track in CSS before the iframe loads.
+    const track = Math.max(1, total.clientHeight - scene.clientHeight)
+    metrics = { travel, build: track * .54, tour: track * .37, hold: track * .09, view }
     total.dataset.previewDistance = Math.round(travel)
     total.dataset.buildDistance = Math.round(metrics.build)
     total.dataset.tourDistance = Math.round(metrics.tour)
     if (!media.matches) { restoreAll(); return }
-    total.style.setProperty('--scene-distance', (metrics.build + metrics.tour + metrics.hold) + 'px')
     previous = -1
     lastOffset = null
     draw()
   }
 
-  function draw() {
-    raf = 0
+  function draw(rect = total.getBoundingClientRect()) {
     if (!metrics || !media.matches) return
-    const rect = total.getBoundingClientRect()
-    const offset = Math.max(0, -rect.top)
+    const offset = clamp(-rect.top, 0, metrics.build + metrics.tour + metrics.hold)
     if (lastOffset === offset) return
     lastOffset = offset
     const { build, tour, travel, view } = metrics
@@ -363,14 +360,16 @@ export function attachStage({ id, total, frame }) {
     const advance = progress(offset, build + scene.clientHeight * .22, build + tour)
     // Cover repository file listings briskly, then slow at the authored README.
     const sweep = id === 'quisqueya' ? 1 - (1 - advance) ** 2 : advance
-    const amount = Math.round(sweep * travel)
+    // Ease into and out of the original page without delaying the native scroll.
+    const easeEnds = x => x < .10 ? x * x / .18 : x > .90 ? 1 - (1 - x) ** 2 / .18 : (x - .05) / .90
+    const amount = Math.round(easeEnds(sweep) * travel)
     const phase = p < 1 ? 'build' : browse < 1 ? 'walk' : 'done'
     if (total.dataset.phase !== phase) total.dataset.phase = phase
     if (amount !== previous) {
       win.scrollTo({ top: amount, behavior: 'instant' })
       previous = amount
     }
-    const scrollY = win.scrollY
+    const scrollY = amount
     total.style.setProperty('--scene-progress', clamp(offset / (build + tour + metrics.hold)))
     const poses = WORKERS.map(() => null)
     const rests = WORKERS.map(() => null)
@@ -403,7 +402,6 @@ export function attachStage({ id, total, frame }) {
       }),
     }
   }
-  function schedule() { if (!raf && media.matches) raf = requestAnimationFrame(draw) }
   function sync() {
     previous = -1
     total.toggleAttribute('data-original-motion', media.matches)
@@ -418,14 +416,11 @@ export function attachStage({ id, total, frame }) {
   let disposed = false
   doc.fonts?.ready.then(() => { if (!disposed) layout() })
   sync()
-  window.addEventListener('scroll', schedule, { passive: true })
   media.addEventListener('change', sync)
   return () => {
     disposed = true
-    cancelAnimationFrame(raf)
     cancelAnimationFrame(pending)
     ro.disconnect()
-    window.removeEventListener('scroll', schedule)
     media.removeEventListener('change', sync)
     stages.delete(total)
     restoreAll()

@@ -14,7 +14,7 @@ const segments = Array.from({ length:48 }, (_, i) => {
 })
 const smooth = t => { const n=clamp(t,0,1); return n*n*(3-2*n) }
 
-const controls = 'a[href], button, summary, input, select, textarea, [role="button"], nav'
+const controls = 'a[href], button, summary, input, select, textarea, [role="button"]'
 const type = '#hero-title, #intro, #hstack [data-feature-copy], #hstack [data-feature-console], #work-title, #notes h2, #notes p, #contact h2, #contact [data-studio-target="IMAGE"]'
 
 function rect(el) {
@@ -56,21 +56,9 @@ function inView(r,w,h) {
   return r.h>1 && r.w>1 && r.l<w && r.r>0 && r.t<h && r.b>0
 }
 
-function obstacles(scope, chapter, width, height) {
+function obstacles(scope, width, height) {
   const hard=[...scope.querySelectorAll(controls)].map(rect).filter(r=>inView(r,width,height))
   const soft=[...scope.querySelectorAll(type)].map(rect).filter(r=>inView(r,width,height))
-  const frame=chapter?.el.querySelector('iframe')
-  const child=frame?.contentDocument
-  if (child?.body) {
-    const viewport=rect(frame)
-    const sx=viewport.w/Math.max(1,child.documentElement.clientWidth)
-    const sy=viewport.h/Math.max(1,child.documentElement.clientHeight)
-    for (const el of child.querySelectorAll(controls)) {
-      const r=rect(el)
-      const candidate={l:r.l*sx+viewport.l,t:r.t*sy+viewport.t,r:r.r*sx+viewport.l,b:r.b*sy+viewport.t,w:r.w*sx,h:r.h*sy}
-      if(inView(candidate,width,height))hard.push(candidate)
-    }
-  }
   return {hard,soft}
 }
 
@@ -139,8 +127,13 @@ export default function LogoCompanion({ step }) {
       const step=lastY<0?0:y-lastY
       lastY=y
       const diameter=width<768?clamp(width*.131,38,66):clamp(width*.068,65,112)
-      const boxes=obstacles(scope,place,width,height)
-      const dock=position(width,height,place,boxes.hard,boxes.soft,diameter)
+      const boxes=obstacles(scope,width,height)
+      const projectDock=place.el?.querySelector('[data-project-logo-dock]')
+      const r=projectDock&&rect(projectDock)
+      // The traveling mark docks in reserved chrome; it never covers the original page's copy or CTA.
+      const dock=r
+        ? {x:r.l+r.w*.5,y:clamp(r.t+r.h*.5,24,height-24),size:r.w}
+        : position(width,height,place,boxes.hard,boxes.soft,diameter)
       const hero=smooth((y-Math.min(126,height*.16))/Math.max(215,height*.42))
       let choice=dock
       if(dock && place.name==='hero'){

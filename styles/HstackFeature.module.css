@@ -2,19 +2,20 @@
   --snow:#171715;
   --mist:#5d5a55;
   --ice:#a34011;
-  margin:clamp(16px,2vw,36px) clamp(8px,1.5vw,26px) 0;
-  border-radius:clamp(20px,3vw,46px);
+  width:min(calc(100% - var(--page-gutter) * 2),1672px);
+  margin:clamp(24px,3vw,48px) auto 0;
+  border-radius:8px;
   background:#f0efe9;
   color:var(--snow);
   position:relative;
-  overflow:hidden;
+
 }
 .feature .rail {
   display:flex; justify-content:space-between; align-items:center;
-  min-height:55px; padding:0 clamp(22px,4vw,66px); gap:14px;
+  min-height:55px; padding:0 clamp(20px,5.6vw,100px); gap:14px;
   border-bottom:1px solid #d4d1c7;
   color:var(--mist); font:600 11px/1.4 var(--font-accent);
-  text-transform:uppercase; letter-spacing:.14em;
+  text-transform:uppercase; letter-spacing:.06em;
 }
 .rail span:first-child {display:inline-flex;align-items:center;gap:8px;color:#512913;}
 .rail i {width:8px;height:8px;background:var(--ice);border-radius:1px;}
@@ -42,7 +43,7 @@ color:var(--mist);font:550 10px/1.4 var(--font-accent);letter-spacing:.11em;text
 .command span {color:var(--ice);}
 .request {color:var(--mist);font-size:15px;line-height:1.4;margin:0 0 20px;}
 .steps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #494544;}
-.steps button {min-height:44px;min-width:0;color:var(--snow);font:650 clamp(10px,1.1vw,15px)/1.2 var(--display);padding:5px 4px;}
+.steps button {min-height:44px;min-width:0;color:var(--snow);font:650 clamp(12px,1.1vw,15px)/1.2 var(--display);padding:5px 4px;}
 .steps button + button {border-left:1px solid #494544;}
 .steps button span {color:#f0a87f;font:550 10px var(--font-accent);}
 .steps button[aria-pressed="true"], .steps button[aria-pressed="true"]:hover {background:#ff7629;color:#21120c;}
@@ -59,5 +60,14 @@ color:var(--mist);font:550 10px/1.4 var(--font-accent);letter-spacing:.11em;text
 }
 @media (max-width:355px) {
  .steps button span {display:none;}
- .example {padding:14px;}
+ .example {padding:12px;}
+}
+
+.feature .steps button:focus-visible { outline-color:#ffae80; outline-offset:-3px; }
+.steps button:hover:not([aria-pressed="true"]) { background:#282527; color:#fff; }
+.feature .copy p { line-height:1.52; }
+@media (max-width:410px) {
+  .feature .rail { padding-inline:16px; }
+  .grid { padding-inline:16px; }
+  .feature .copy h2 { font-size:clamp(49px,15.8vw,108px); }
 }

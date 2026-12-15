@@ -11,7 +11,7 @@ const example = [
 export default function HstackFeature() {
   const [active, setActive] = useState(0)
   const [, title, description] = example[active]
-  return <section id="hstack" className={s.feature} aria-labelledby="hstack-title">
+  return <section id="hstack" tabIndex={-1} className={s.feature} aria-labelledby="hstack-title">
     <header className={s.rail}>
       <span><i aria-hidden="true" /> Featured project</span>
       <span>Open source / v6</span>
@@ -29,7 +29,7 @@ export default function HstackFeature() {
         <p className={s.request}>“The signup button does nothing on mobile. Fix it and show me it works.”</p>
         <div className={s.steps} role="group" aria-label="Example workflow steps">
           {example.map(([label], i) => <button type="button" aria-pressed={active === i} onClick={() => setActive(i)} key={label}>
-            <span aria-hidden="true">0{i + 1}</span> {label}
+            {label}
           </button>)}
         </div>
         <div className={s.detail} aria-live="polite">

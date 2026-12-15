@@ -185,7 +185,7 @@ export function ClosingScene() {
     observer.observe(footer.current)
     return () => observer.disconnect()
   }, [])
-  return <footer id="contact" ref={footer} data-crew-active={active && !paused} className={s.finale}>
+  return <footer id="contact" tabIndex={-1} ref={footer} data-crew-active={active && !paused} className={s.finale}>
     <div className={s.horizon} aria-hidden="true">
       <svg viewBox="0 0 1000 560" fill="none" preserveAspectRatio="xMidYMid slice">
         <defs>
@@ -211,7 +211,7 @@ export function ClosingScene() {
       })}
     </div>
     <div className={s.endContent}>
-      <small>03 / Contact · New York City</small>
+      <small>New York City</small>
       <h2>Let&apos;s Build <br />together</h2>
       <a className={s.email} href="mailto:enzo-vezzaro@live.it">Get in touch <span>↗</span></a>
       <nav aria-label="Contact links">
@@ -219,9 +219,9 @@ export function ClosingScene() {
         <a href="https://www.linkedin.com/in/enzo-vezzaro/">LinkedIn ↗</a>
         <a href="/llms.txt">Agent notes ↗</a>
       </nav>
-      {active && <button type="button" className={s.motionToggle} aria-pressed={paused} onClick={() => setPaused(p => !p)}>
+      <button type="button" className={s.motionToggle} aria-pressed={paused} onClick={() => setPaused(p => !p)}>
         {paused ? 'Resume cursor motion' : 'Pause cursor motion'}
-      </button>}
+      </button>
     </div>
   </footer>
 }

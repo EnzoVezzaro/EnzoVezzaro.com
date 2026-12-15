@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import OriginalProjects from './original-projects'
 import LogoCompanion from './logo-companion'
+import HstackFeature from './hstack-feature'
 import { ClosingScene } from './project-reel'
 import { crew } from './crew'
 import s from '../../styles/Portfolio2027.module.css'
@@ -60,7 +61,7 @@ function useEditionAnchors(root, ready) {
       if (target && !frame) frame = requestAnimationFrame(align)
     }
     function follow(hash) {
-      if (!/^#(?:hero|work|notes|contact|project-[a-z]+)$/.test(hash)) return
+      if (!/^#(?:hero|work|hstack|notes|contact|project-[a-z]+)$/.test(hash)) return
       const next = scope.querySelector(hash)
       if (!next) return
       stop()
@@ -100,23 +101,31 @@ export default function Edition({ step, replay, reset }) {
   return <div ref={root} className={s.night} inert={step < 10 ? '' : undefined}>
     <div className={s.wrap}>
       <header id="navigation" className={s.top}>
-        <a href="#hero" aria-label="Enzo Vezzaro"><Mark /></a><small>2027</small>
+        <a href="#hero" aria-label="Enzo Vezzaro"><Mark /></a><small className={s.siteIdent}><i /> New York City <span>/</span> 2027</small>
         <nav aria-label="Portfolio">
           <a id="index-link" href="#work">Work{step >= 8 && <sup>05</sup>}</a>
+          {step >= 8 && <a href="#hstack">HSTACK</a>}
           <a href="#notes">About</a>
           {step >= 9 && <a href="#contact">Contact ↗</a>}
         </nav>
       </header>
       <section id="hero" className={s.hero} aria-labelledby="hero-title">
         <div className={s.copy}>
-          <small className={s.subtitle}>Software engineer &nbsp;/&nbsp; New York</small>
+          <aside className={s.heroSide} aria-label="About Enzo">
+            <small className={s.subtitle}>Software engineer <span>/</span> New York</small>
+            <div id="intro" className={s.signal}>
+              <div className={s.signalHead}><small>On the record</small><small>NYC / 01</small></div>
+              {step >= 4 && <p>I’ve been building software for over a decade. Apparently, I’m supposed to be obsolete by now. Instead, I’m building the AI tools that were supposed to replace me.</p>}
+            </div>
+            <div className={s.signalTrack} aria-hidden="true"><i /><i /><i /></div>
+          </aside>
           <h1 id="hero-title" tabIndex="-1"><b>Enzo</b><br /><b>Vezzaro<span>.</span></b></h1>
-          <div id="intro">{step >= 4 && <p>I’ve been building software for over a decade. Apparently, I’m supposed to be obsolete by now. Instead, I’m building the AI tools that were supposed to replace me.</p>}</div>
-          <div id="links">
+          <div id="links" className={s.actions}>
             {step >= 5 && <><a href="#work">Explore work <span>↓</span></a><a href="#notes">Why I build <span>↘</span></a></>}
           </div>
         </div>
         <LogoCompanion step={step} />
+        <div className={s.platform} aria-hidden="true"><span>01</span> <i /> <span>Portfolio / 2027</span></div>
       </section>
       <div id="edition-tools" className={s.rail}>
         <small>PORTFOLIO / 2027</small>
@@ -125,8 +134,9 @@ export default function Edition({ step, replay, reset }) {
       </div>
     </div>
     {step >= 8 && <>
+      <HstackFeature />
       <OriginalProjects />
-      <div className={s.wrap}><Index /></div>
+      <div className={s.wrap + ' ' + s.storyWrap}><Index /></div>
       <ClosingScene />
     </>}
   </div>

@@ -70,7 +70,7 @@ export default function OriginalProjects(){
     <header className={s.intro}>
       <small>01 / SELECTED WORK</small>
       <h2 id="work-title">What I’ve<br/>been building<span>.</span></h2>
-      <p>I made tools for coding agents, helped people run AI on their own hardware, and made a game about Dominican history. Scroll to see the original work come together.</p>
+      <p>I’ve built tools for coding agents and helped people run AI on their own hardware. And I’ve been playing with weird ideas I’ve always wanted to build. Scroll to see the original work come together.</p>
       <a href="#project-kitty">Start with Kitty ↓</a>
       <Link href="/projects" prefetch={false}><a>Project archive ↗</a></Link>
     </header>

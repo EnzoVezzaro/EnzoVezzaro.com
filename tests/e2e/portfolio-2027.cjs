@@ -26,8 +26,8 @@ async function check(browser,name,width,height,reducedMotion){
   await button('Replay the rebuild').waitFor()
   assert.equal(await p.locator('#hero-title').evaluate(n=>n===document.activeElement),true)
   assert.equal(await p.locator('#plate canvas').count(),0)
-  const paper=await p.locator('#hero').evaluate(n=>getComputedStyle(n.parentElement.parentElement).backgroundColor)
-  assert.equal(paper,'rgb(247, 239, 227)')
+  const ground=await p.locator('#hero').evaluate(n=>getComputedStyle(n.parentElement.parentElement).backgroundColor)
+  assert.equal(ground,'rgb(12, 12, 15)')
   const logo=p.locator('[data-logo-companion]')
   await logo.waitFor()
   assert(await logo.locator('img').first().evaluate(async img=>{await img.decode();return img.naturalWidth===460}))
@@ -54,6 +54,14 @@ async function check(browser,name,width,height,reducedMotion){
     return r.top>=0 && r.top<innerHeight-60
   }))
   await p.mouse.wheel(0,-1) // Hand scroll back to the visitor before seeking chapters.
+  const hstack=p.locator('#hstack')
+  await hstack.getByRole('heading',{name:'HSTACK.',exact:true}).waitFor()
+  assert.equal(await hstack.getByRole('link',{name:/See HSTACK on GitHub/}).getAttribute('href'),'https://github.com/EnzoVezzaro/hstack')
+  await hstack.getByRole('button',{name:'Verify',exact:true}).press('Enter')
+  assert.equal(await hstack.getByRole('button',{name:'Verify',exact:true}).getAttribute('aria-pressed'),'true')
+  await hstack.getByText('Show the fix working in a browser.',{exact:true}).waitFor()
+  if(name!=='reduced')await shot('hstack-feature')
+
   const field=p.locator('[data-original-crew]')
   const walkers=field.locator('[data-original-agent]')
   const persistent=await walkers.elementHandles()

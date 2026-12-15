@@ -1,8 +1,16 @@
 # 2027 portfolio: original project pages
 
-The site starts on the unmodified classic homepage. The 2027 edition restores the previous Night Build hero and closing scene. **Work** does not put projects into generic cards or reconstruct them from screenshots. Each scene is a viewport-sized, locally hosted copy of the public project's original rendered document, using the project's own HTML, CSS, typography and image assets. Quisqueya shows its original public GitHub repository.
+The site starts on the unmodified classic homepage. The 2027 edition keeps the classic entry and builds its own dark, NYC-influenced shell. **Work** does not put projects into generic cards or reconstruct them from screenshots. Each scene is a viewport-sized, locally hosted copy of the public project's original rendered document, using the project's own HTML, CSS, typography and image assets. Quisqueya shows its original public GitHub repository.
 
 The outer page targets actual elements of each document: its own navigation, headline, artwork or content, and action. Cursor paths are measured against those elements. After the hero is assembled, native scrolling reveals one selected section of the original document: Discover, What a profession is made of, the GitHub README intro, latest reviews or the opening AI Garage statement. The motion is reversible. Visit and Next remain visible throughout. In reduced motion, the Section and Top controls switch between the same two positions without animation. The preview does not run the source site's JavaScript; use Visit for the full, interactive site. On AI Garage, the long sticky setup lane is flattened while preserving its original selected setup and authored sections.
+
+## Design references
+
+- AI Garage NYC, `cac9bb2`, `src/v2026/ActsOpen.tsx` and `v2026.css`: use its split hero, full-scale Archivo letters, the logo passing between text layers, thin panel rules and light editorial section against dark.
+- Underground Engineer NYC, `167283e`, `src/styles.css`, `src/screens/Gate.tsx` and `src/components/Hud.tsx`: use the orange signal, monospaced captions, line-and-station detail and dark framed side panel. Do not import its entry gate, private files or other assets.
+- Preserve Enzo’s own mark, authored story, real project documents, and the classic site. The design changes are confined to the portfolio edition.
+
+HSTACK is a standalone feature between the hero and Work. Its interactive example is illustrative, not a running agent. The link goes to the public source.
 
 ## Continuous motion
 

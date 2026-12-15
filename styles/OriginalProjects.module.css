@@ -21,22 +21,22 @@
   background:#111923; border:1px solid #637b84; border-radius:7px; color:#eef5f7; box-shadow:0 12px 34px #0005; overflow:hidden; }
 .navigation > span { display:flex; gap:11px; align-items:center; min-width:0; font-size:13px; }
 .navigation > span > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.navigation b { color:#f4c596; white-space:nowrap; font:10px var(--font-accent); }
+.navigation b { color:#ff9b63; white-space:nowrap; font:10px var(--font-accent); }
 .navigation nav { display:flex; gap:12px; flex-shrink:0; font-size:12px; }
-.navigation nav a { color:#fff2dc; display:inline-flex; align-items:center; min-height:44px; white-space:nowrap; }
+.navigation nav a { color:#f3f2ee; display:inline-flex; align-items:center; min-height:44px; white-space:nowrap; }
 .navigation a.visit {
-  color:#2b1b17; background:#edbe94; min-height:36px; padding-inline:12px;
+  color:#180d08; background:#ff7629; min-height:36px; padding-inline:12px;
   align-self:center; border-radius:4px; font-weight:700;
 }
-.navigation a.visit:hover, .chapter[data-phase="done"] .navigation a.visit { color:#2b1b17; background:#ffe3bd; }
-.chapter[data-phase="done"] .navigation { border-color:#c49e7f; }
-.navigation .previewJump { color:#fff2dc; }
+.navigation a.visit:hover, .chapter[data-phase="done"] .navigation a.visit { color:#180d08; background:#ffab79; }
+.chapter[data-phase="done"] .navigation { border-color:#9b5f3d; }
+.navigation .previewJump { color:#f3f2ee; }
 .previewJump { display:none; min-height:44px; cursor:pointer; }
 .previewJump:disabled { opacity:.55; cursor:default; }
 @media (prefers-reduced-motion: reduce) {
   .previewJump { display:inline-flex; align-items:center; white-space:nowrap; }
 }
-.navigation i { display:none; position:absolute; inset:auto 0 0; height:2px; transform:scaleX(var(--scene-progress,0)); transform-origin:left; background:#e7a97a; }
+.navigation i { display:none; position:absolute; inset:auto 0 0; height:2px; transform:scaleX(var(--scene-progress,0)); transform-origin:left; background:#ff7629; }
 @media (prefers-reduced-motion: no-preference) {
   .chapter[data-original-motion] { min-height:calc(100dvh + var(--scene-distance, 240dvh)); }
   .chapter[data-original-motion] .screen { position:sticky; top:0; }

@@ -15,7 +15,7 @@ const segments = Array.from({ length:48 }, (_, i) => {
 const smooth = t => { const n=clamp(t,0,1); return n*n*(3-2*n) }
 
 const controls = 'a[href], button, summary, input, select, textarea, [role="button"], nav'
-const type = '#hero-title, #intro, #work-title, #notes h2, #notes p, #contact h2, #contact [data-studio-target="IMAGE"]'
+const type = '#hero-title, #intro, #hstack [data-feature-copy], #hstack [data-feature-console], #work-title, #notes h2, #notes p, #contact h2, #contact [data-studio-target="IMAGE"]'
 
 function rect(el) {
   const r = el.getBoundingClientRect()
@@ -78,6 +78,8 @@ function findChapters(scope) {
   const items=[]
   const hero=scope.querySelector('#hero')
   if(hero) items.push({el:hero, name:'hero', x:.89,y:.72,size:.90,turn:-16})
+  const feature=scope.querySelector('#hstack')
+  if(feature) items.push({el:feature,name:'hstack',x:.94,y:.80,size:.82,turn:19})
   const work=scope.querySelector('#work header')
   if(work) items.push({el:work,name:'work',x:.85,y:.35,size:1,turn:25})
   const works=[

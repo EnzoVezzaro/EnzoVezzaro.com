@@ -109,8 +109,21 @@
 .dock button { white-space: nowrap; font-size: 12px; font-weight: 700; padding: 0 9px; min-height: 44px; border-radius: 8px; }
 .dock button:last-child { font-size: 24px; color: var(--mist); }
 
-/* Night Build */
-.night { position: relative; isolation: isolate; animation: enter .36s ease-out; }
+/* Portfolio 2027. Paper, ink and signal red come from the original mark. */
+.night {
+  --ice:#9d2c2a;
+  --snow:#2a1b18;
+  --coal:#f7efe3;
+  --mist:#65534a;
+  --line:#cbb8a6;
+  --mark-paper:#efdbbf;
+  --mark-shadow:#e3bba0;
+  --mark-cream:#fff2d9;
+  position:relative; isolation:isolate; animation:enter .36s ease-out;
+}
+.night :is(a, button, summary):focus-visible {
+  box-shadow:0 0 0 6px #f2d6b5; outline-color:#922b25;
+}
 .wrap { margin: auto; width: min(89vw, 1530px); }
 .night a, .night h1, .night h2, .night h3 { color: var(--snow); }
 .night a, .night button { transition: color .2s, background-color .2s; }
@@ -118,7 +131,7 @@
 .night small { font: 400 12px var(--font-accent); text-transform: uppercase; letter-spacing: .07em; color: var(--mist); }
 .night :is(h1, h2) span, .top sup, .rail button span { color: var(--ice); }
 .top, .top nav, .rail { display: flex; align-items: center; }
-.top { min-height: clamp(72px, 10vh, 105px); border-bottom: 1px solid var(--line); gap: 16px; }
+.top { min-height:clamp(67px,9vh,91px); border-bottom:1px solid var(--line); gap:16px; }
 .top svg { display: block; margin: 0; }
 .top > a { align-content: center; }
 .top nav { margin-left: auto; gap: clamp(19px,3vw,50px); }
@@ -126,27 +139,32 @@
 .top sup { vertical-align: super; margin-left: 4px; font: 10px var(--font-accent); }
 .hero {
   display: grid;
-  grid-template-columns: 53% 47%;
-  min-height: max(625px, calc(100svh - 172px));
+  grid-template-columns: minmax(0,1.08fr) minmax(0,1fr);
+  gap:clamp(20px,4.4vw,75px);
+  min-height:max(585px,calc(100svh - 154px));
   align-items: center;
   position: relative;
 }
 .copy { z-index: 1; padding: 54px 0; }
 .subtitle { display: flex; align-items: center; gap: 12px; }
-.subtitle::before { content: ''; width: 28px; height: 2px; background-color: var(--ice); }
+.subtitle::before { content: ''; width: 13px; height: 13px; background-color: var(--ice); transform:rotate(-10deg); }
 .copy h1 {
-  font-size: clamp(81px, 11.1vw, 192px); line-height: .88; font-weight: 800;
-  letter-spacing: -.069em; margin: .21em 0 .21em -.052em;
-  animation: lift .44s ease-out; outline: none;
+  font-size:clamp(72px,9.2vw,152px); line-height:.83; font-weight:800;
+  letter-spacing:-.071em; margin:.27em 0 .29em -.048em;
+  animation:lift .44s ease-out; outline:none;
 }
-.copy > div:first-of-type { min-height: 84px; }
-.copy p { color: #bdc7cc; font-size: clamp(17px, 1.4vw, 23px); line-height: 1.43; max-width: 26em; text-wrap: pretty; animation: lift .4s ease-out; }
-.copy > div:last-child { display: flex; align-items: center; min-height: 50px; gap: clamp(17px,2vw,36px); margin-top: 31px; }
-.copy a { animation: lift .34s ease-out; }
-.copy a:first-child { background-color: var(--ice); color: var(--coal); border-radius: 99px; padding: 2px 21px; }
-.copy a:first-child:hover { background: #fff; color: var(--coal); }
-.copy a span { margin-left: 12px; }
-.rail { gap: 22px; min-height: 76px; border-block: 1px solid var(--line); }
+.copy h1 b { font:inherit; }
+.copy h1 b:last-child { color:var(--ice); }
+.copy h1 b:last-child span { color:var(--snow); }
+.copy > div:first-of-type { min-height:78px; }
+.copy p { color:var(--mist); font-size:clamp(17px,1.42vw,23px); line-height:1.46; max-width:27em; text-wrap:pretty; animation:lift .4s ease-out; }
+.copy > div:last-child { display:flex; align-items:center; min-height:50px; gap:clamp(17px,2vw,34px); margin-top:26px; }
+.copy a { animation:lift .34s ease-out; }
+.copy a:first-child { background:var(--ice); color:var(--mark-cream); border-radius:8px; padding:2px 20px; }
+.copy a:first-child:hover { background:#742621; color:var(--mark-cream); }
+.copy a:last-child:hover { text-decoration:underline; text-underline-offset:4px; }
+.copy a span { margin-left:12px; }
+.rail { gap: 22px; min-height: 66px; border-block: 1px solid var(--line); }
 .rail small { margin-right: auto; text-transform: none; color: var(--ice); }
 .rail button { color: var(--mist); font-size: 13px; }
 .rail button span { margin-right: 3px; font-size: 18px; vertical-align: middle; }
@@ -154,7 +172,10 @@
 .notes { display: grid; grid-template-columns: 38% 1fr; padding-block: clamp(90px,10vw,190px); border-bottom: 1px solid var(--line); }
 .night h2 { font-size: clamp(42px,6vw,108px); line-height: .97; letter-spacing: -.074em; font-weight: 700; }
 .notes p { margin: 24px 0; color: var(--mist); font-size: clamp(16px,1.36vw,21px); line-height: 1.5; max-width: 36em; }
-.notes details { margin-top: 50px; padding: 22px 0; border-top: 1px solid var(--line); }
+.storyLinks { display:flex; flex-wrap:wrap; gap:0 24px; margin-top:28px; }
+.storyLinks a { display:inline-flex; align-items:center; gap:7px; min-height:44px; font-weight:650; text-decoration:underline; text-underline-offset:4px; }
+.storyLinks a span { font-size:.88em; color:var(--mist); }
+.notes details { margin-top: 38px; padding: 22px 0; border-top: 1px solid var(--line); }
 .notes summary { font-weight: 600; }
 .notes summary::before { content: '+ '; color: var(--ice); }
 .notes details[open] summary::before { content: '− '; }
@@ -187,9 +208,9 @@
   .top svg { width: 37px; }
   .top small { font-size: 10px; }
   .top sup { display: none; }
-  .hero { display: flex; flex-direction: column; align-items: stretch; justify-content: center; min-height: 0; }
-  .copy { padding: 38px 0 0; }
-  .copy h1 { font-size: min(22vw, 124px); margin: .23em 0 .28em -.05em; }
+  .hero { display:flex; flex-direction:column; gap:22px; align-items:stretch; justify-content:center; min-height:0; }
+  .copy { padding:38px 0 0; }
+  .copy h1 { font-size:min(20.8vw,120px); margin:.23em 0 .29em -.05em; }
   .copy p { font-size: clamp(15px,4vw,18px); line-height: 1.44; }
   .copy > div:first-of-type { min-height: 60px; }
   .copy > div:last-child { gap: 16px; margin-top: 17px; }

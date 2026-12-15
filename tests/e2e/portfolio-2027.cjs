@@ -26,6 +26,8 @@ async function check(browser,name,width,height,reducedMotion){
   await button('Replay the rebuild').waitFor()
   assert.equal(await p.locator('#hero-title').evaluate(n=>n===document.activeElement),true)
   assert.equal(await p.locator('#plate canvas').count(),0)
+  const paper=await p.locator('#hero').evaluate(n=>getComputedStyle(n.parentElement.parentElement).backgroundColor)
+  assert.equal(paper,'rgb(247, 239, 227)')
   const logo=p.locator('[data-logo-companion]')
   await logo.waitFor()
   assert(await logo.locator('img').first().evaluate(async img=>{await img.decode();return img.naturalWidth===460}))
@@ -39,6 +41,19 @@ async function check(browser,name,width,height,reducedMotion){
   else assert.equal(initial.pose,'none')
   assert.equal(await logo.evaluate(n=>getComputedStyle(n).pointerEvents),'none')
   await shot('restored-hero')
+  // Jump over frames that have not been measured yet; landing must survive
+  // their lazy loading and resulting changes to the outer scroll height.
+  await p.locator('#navigation').getByRole('link',{name:'Contact ↗'}).click()
+  await p.waitForFunction(()=>{
+    const head=document.querySelector('#contact h2').getBoundingClientRect()
+    return head.top>=0 && head.top<innerHeight-60
+  })
+  await p.waitForTimeout(350)
+  assert(await p.locator('#contact h2').evaluate(n=>{
+    const r=n.getBoundingClientRect()
+    return r.top>=0 && r.top<innerHeight-60
+  }))
+  await p.mouse.wheel(0,-1) // Hand scroll back to the visitor before seeking chapters.
   const field=p.locator('[data-original-crew]')
   const walkers=field.locator('[data-original-agent]')
   const persistent=await walkers.elementHandles()
@@ -149,6 +164,10 @@ async function check(browser,name,width,height,reducedMotion){
     await scene.getByRole('link',{name:slug==='quisqueya'?'Visit GitHub ↗':'Visit site ↗'}).waitFor()
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
   }
+  const story=p.locator('#notes')
+  await story.getByRole('heading',{name:'Still building.',exact:true}).waitFor()
+  assert.equal(await story.getByRole('link',{name:/Read my manifesto/}).getAttribute('href'),'https://github.com/EnzoVezzaro/EnzoVezzaro/blob/main/MANIFIESTO.md')
+  assert.equal(await p.locator('#hero').getByRole('link',{name:/Why I build/}).getAttribute('href'),'#notes')
   const footer=p.locator('#contact')
   await footer.scrollIntoViewIfNeeded()
   await footer.getByRole('heading',{name:"Let's Build together",exact:true}).waitFor()

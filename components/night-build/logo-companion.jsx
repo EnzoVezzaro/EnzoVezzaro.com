@@ -235,14 +235,8 @@ export default function LogoCompanion({ step }) {
 
   return <div id="plate" ref={host} className={s.plate} data-logo-companion="" data-depth={step>=7} aria-hidden="true">
     {built && <>
-      <svg className={s.field} viewBox="0 0 600 600" fill="none" aria-hidden="true">
-        <circle cx="300" cy="300" r="275" stroke="currentColor" strokeWidth=".65" />
-        <circle cx="300" cy="300" r="259" stroke="currentColor" strokeWidth=".65" strokeDasharray="1 6" />
-        <path d="M12 300h576M300 12v576" stroke="currentColor" strokeWidth=".55" strokeDasharray="2 7" />
-        <path className={s.crosses} d="M85 132h18m-9-9v18m402 314h18m-9-9v18m-15-376h18m-9-9v18M114 495h18m-9-9v18" stroke="currentColor" />
-        {Array.from({length:12},(_,i)=><path key={i} d="M300 19v13" transform={'rotate('+i*30+' 300 300)'} stroke="currentColor" />)}
-      </svg>
-      <small className={s.index}>ENZO MARK / 2027</small>
+      <div className={s.field} aria-hidden="true" />
+      <small className={s.index}>01 / The mark</small>
       <div ref={medallion} className={s.tracker}>
         <div className={s.coin} data-logo-solid="">
           <div className={s.front}>

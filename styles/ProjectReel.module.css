@@ -83,15 +83,18 @@
   .walkthrough img { display: block; width: 100%; height: auto; border-radius: 0; filter: none; }
   @media (max-width: 700px) { .pointer b { display: none; } .blueprint > b { font-size: 10px; } }
 }
-.finale { position: relative; overflow: hidden; isolation: isolate; padding-block: clamp(86px,16vw,235px) 44px; text-align: center; border-top: 1px solid #293844; background: radial-gradient(ellipse at 50% 75%, #172637, #090e15 66%); }
+.finale { position: relative; overflow: hidden; isolation: isolate; padding-block: clamp(86px,16vw,235px) 44px; text-align: center; border-top:1px solid #624b40; background:radial-gradient(ellipse at 47% 76%,#503129,#291d1a 65%); }
 .horizon { position: absolute; z-index: -1; inset: 0; opacity: .60; mask-image: linear-gradient(0deg, transparent 3%, black 45%); }
 .horizon svg { width: 100%; height: 100%; }
 .endContent { width: min(90%, 960px); margin: auto; }
-.endContent h2 { font-size: clamp(56px, 13vw, 190px); text-shadow: 0 8px 42px #090e15, 0 2px 20px #090e15; }
-.endContent small { display: inline-block; background: #090e15; padding: 7px 12px; }
-.email { border-color: #b9dee5; background: #e7fcff; color: #10202c !important; font-weight: 700; padding-inline: 21px; }
-.email:hover { background: #aaf4f4; }
+.finale .endContent h2, .endContent nav a { color:#fff0d9; }
+.finale .endContent h2 span { color:#efba91; }
+.endContent h2 { font-size: clamp(56px, 13vw, 190px); text-shadow:0 8px 42px #291d1a, 0 2px 20px #291d1a; }
+.finale .endContent small { display: inline-block; background:#291d1a; color:#e2bda4; padding:7px 12px; }
+.email { border-color:#f0d5b6; background:#f5d5b2; color:#291d1a !important; font-weight: 700; padding-inline: 21px; }
+.email:hover { background:#ffe6ca; }
 .endContent nav { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0 20px; margin-top: 86px; }
+.endContent nav a:hover { color:#ffd0ac; }
 .endContent nav a { display: inline-flex; min-height: 44px; align-items: center; font-size: 14px; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -113,7 +116,7 @@
   }
   .finale[data-crew-active="true"] .footerCursor { animation-play-state: running; }
   .endContent { position: relative; z-index: 1; }
-  .motionToggle { display: inline-flex; min-height: 44px; align-items: center; color: #c4d9e2; font-size: 12px; }
+  .motionToggle { display: inline-flex; min-height: 44px; align-items: center; color:#f5d5b2; font-size:12px; }
   @media (max-width: 580px) {
     .footerCursor span { display: none; }
     .footerCrew { opacity: .78; }

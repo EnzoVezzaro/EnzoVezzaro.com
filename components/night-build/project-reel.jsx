@@ -190,7 +190,7 @@ export function ClosingScene() {
       <svg viewBox="0 0 1000 560" fill="none" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id="finale-light" x1="200" y1="480" x2="793" y2="50" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#48d6e9"/><stop offset="1" stopColor="#a594ff"/>
+            <stop stopColor="#e7b58e"/><stop offset="1" stopColor="#a8624e"/>
           </linearGradient>
         </defs>
         {Array.from({length: 11}, (_, i) =>

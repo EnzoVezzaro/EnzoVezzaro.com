@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import s from '../../styles/OriginalProjects.module.css'
 import ProjectCursorCrew from './project-cursor-crew'
 import { attachStage } from './original-stage'
@@ -68,9 +69,10 @@ export default function OriginalProjects(){
   return <section ref={deck} id="work" className={s.reel} aria-labelledby="work-title">
     <header className={s.intro}>
       <small>01 / SELECTED WORK</small>
-      <h2 id="work-title">The original<br/>sites<span>.</span></h2>
-      <p>Scroll to build each project’s original home page and see one section. Open the site to explore the rest.</p>
+      <h2 id="work-title">What I’ve<br/>been building<span>.</span></h2>
+      <p>I made tools for coding agents, helped people run AI on their own hardware, and made a game about Dominican history. Scroll to see the original work come together.</p>
       <a href="#project-kitty">Start with Kitty ↓</a>
+      <Link href="/projects" prefetch={false}><a>Project archive ↗</a></Link>
     </header>
     {items.map((item,i)=><OriginalStage key={item[0]} item={item} i={i}/>)}
     <ProjectCursorCrew deck={deck}/>

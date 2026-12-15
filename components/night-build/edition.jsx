@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import Sculpture from './sculpture'
 import OriginalProjects from './original-projects'
 import LogoCompanion from './logo-companion'
 import { ClosingScene } from './project-reel'
@@ -49,7 +48,7 @@ export default function Edition({ step, replay, reset }) {
             {step >= 5 && <><a href="#work">Explore work <span>↓</span></a><Link href="/projects" prefetch={false}><a>Project archive ↗</a></Link></>}
           </div>
         </div>
-        <Sculpture step={step} />
+        <LogoCompanion step={step} />
       </section>
       <div id="edition-tools" className={s.rail}>
         <small>Enzo.build(2027)</small>
@@ -61,7 +60,6 @@ export default function Edition({ step, replay, reset }) {
       <OriginalProjects />
       <div className={s.wrap}><Index /></div>
       <ClosingScene />
-      {step === 10 && <LogoCompanion />}
     </>}
   </div>
 }

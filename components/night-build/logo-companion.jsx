@@ -4,9 +4,18 @@ import s from '../../styles/LogoCompanion.module.css'
 const motif = '/img/night-build/enzo-companion.png'
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
 const mix = (a, b, t) => a + (b - a) * t
-const ledges = [-5,-4,-3,-2,-1,0,1,2,3,4,5]
+// Forty-eight tangent faces form a real CSS 3D cylinder. Each face is lit
+// independently; the original illustration is used unmodified on either side.
+const segments = Array.from({ length:48 }, (_, i) => {
+  const a = i * 7.5
+  const diffuse = Math.max(0, Math.cos((a + 31) * Math.PI / 180))
+  const reflected = Math.max(0, Math.cos((a - 114) * Math.PI / 180)) ** 4
+  return { '--ev-facet-angle':a+'deg', '--ev-facet-light':(24 + diffuse*23 + reflected*12)+'%' }
+})
+const smooth = t => { const n=clamp(t,0,1); return n*n*(3-2*n) }
+
 const controls = 'a[href], button, summary, input, select, textarea, [role="button"], nav'
-const type = '#hero-title, #intro, #plate, #work-title, #notes h2, #notes p, #contact h2, #contact [data-studio-target="IMAGE"]'
+const type = '#hero-title, #intro, #work-title, #notes h2, #notes p, #contact h2, #contact [data-studio-target="IMAGE"]'
 
 function rect(el) {
   const r = el.getBoundingClientRect()
@@ -68,7 +77,7 @@ function obstacles(scope, chapter, width, height) {
 function findChapters(scope) {
   const items=[]
   const hero=scope.querySelector('#hero')
-  if(hero) items.push({el:hero, name:'hero', x:.47,y:.17,size:1.12,turn:-22})
+  if(hero) items.push({el:hero, name:'hero', x:.89,y:.72,size:.90,turn:-16})
   const work=scope.querySelector('#work header')
   if(work) items.push({el:work,name:'work',x:.85,y:.35,size:1,turn:25})
   const works=[
@@ -98,16 +107,18 @@ function preferred(chapters,width,height) {
   const {chapter,r}=distances[0]
   const mobile=width<768
   if (!mobile) return {...chapter, y:clamp(chapter.y-r.t/height*.12,.14,.87)}
-  const x=chapter.name==='hero'?.89:chapter.x<.2?.095:.91
-  const y=chapter.name==='hero'?.21:chapter.name==='contact'?.41:.68
+  const x=chapter.x<.2?.095:.91
+  const y=chapter.name==='contact'?.41:.68
   return {...chapter,x,y,size:Math.min(chapter.size,.89)}
 }
 
-export default function LogoCompanion() {
+export default function LogoCompanion({ step }) {
   const host=useRef(null)
   const medallion=useRef(null)
+  const built=step>=6
 
   useEffect(()=>{
+    if (!built) return
     const root=host.current
     const coin=medallion.current
     const scope=root.closest('main') ?? root.parentElement
@@ -115,6 +126,7 @@ export default function LogoCompanion() {
     let chapters=findChapters(scope)
     let now=null, next=null, raf=0, lastTime=0, lastY=-1, dirty=true
     let selected=''
+    let pitch=0, yaw=0
     let lastObstacles=null
 
     function refresh() {
@@ -126,11 +138,27 @@ export default function LogoCompanion() {
       lastY=y
       const diameter=width<768?clamp(width*.131,38,66):clamp(width*.068,65,112)
       const boxes=obstacles(scope,place,width,height)
-      const choice=position(width,height,place,boxes.hard,boxes.soft,diameter)
+      const dock=position(width,height,place,boxes.hard,boxes.soft,diameter)
+      const hero=smooth((y-Math.min(126,height*.16))/Math.max(215,height*.42))
+      let choice=dock
+      if(dock && place.name==='hero'){
+        const anchor=rect(root)
+        const size=Math.min(anchor.w*.75,height*.57,462)
+        choice={x:mix(anchor.l+anchor.w*.5,dock.x,hero),
+          y:mix(anchor.t+anchor.h*.5,dock.y,hero),
+          size:mix(size,dock.size,hero)}
+        if(hero>.13 && boxes.hard.some(r=>zone(choice.x,choice.y,choice.size*.47,r)>24)){
+          choice={...choice,y:mix(choice.y,dock.y,.8),size:Math.min(choice.size,dock.size*1.3)}
+          if(boxes.hard.some(r=>zone(choice.x,choice.y,choice.size*.47,r)>24)) choice=dock
+        }
+      }
       if(choice){
         const abs=Math.sin(y*.0042)
-        next={...choice, scale:choice.size/diameter, rx:9+abs*10+clamp(step*.29,-9,13),
-          ry:clamp(place.turn+abs*21+step*.52,-65,64), rz:abs*6-3}
+        pitch=clamp(step*.29,-10,13)
+        yaw=clamp(step*.52,-38,38)
+        const landed = place.name === 'contact'
+        next={...choice, scale:choice.size/460, rx:landed?0:8+abs*10,
+          ry:landed?360:360*hero+clamp(place.turn+abs*16,-39,45), rz:landed?0:abs*6-3}
       }
       lastObstacles=boxes
       if(selected!==place.name){selected=place.name;root.dataset.logoSection=selected}
@@ -146,7 +174,12 @@ export default function LogoCompanion() {
       if (!now) now={...next}
       else {
         const amount=1-Math.exp(-elapsed/90)
-        for(const key of ['x','y','size','scale','rx','ry','rz']) now[key]=mix(now[key],next[key],amount)
+        for(const key of ['x','y','size','scale','rz']) now[key]=mix(now[key],next[key],amount)
+        now.rx=mix(now.rx,next.rx+pitch,amount)
+        now.ry=mix(now.ry,next.ry+yaw,amount)
+        const settle=Math.exp(-elapsed/150)
+        pitch*=settle
+        yaw*=settle
         // If a newly visible control has crossed our route, jump to a clear dock
         // rather than pausing or letting the logo sit on top of it.
         if(lastObstacles?.hard.some(r=>zone(now.x,now.y,now.size*.49,r)>24)){
@@ -165,7 +198,7 @@ export default function LogoCompanion() {
       coin.style.setProperty('--ev-ry',deg(now.ry))
       coin.style.setProperty('--ev-rz',deg(now.rz))
       root.setAttribute('data-logo-ready','')
-      if(Math.max(...['x','y','size','rx','ry','rz'].map(key=>Math.abs(now[key]-next[key])))>.09)raf=requestAnimationFrame(paint)
+      if(Math.max(Math.abs(yaw),Math.abs(pitch),...['x','y','size','rx','ry','rz'].map(key=>Math.abs(now[key]-next[key])))>.09)raf=requestAnimationFrame(paint)
       else lastTime=0
     }
     function schedule(){
@@ -173,7 +206,7 @@ export default function LogoCompanion() {
       if(motion.matches&&!raf)raf=requestAnimationFrame(paint)
     }
     function sync(){
-      cancelAnimationFrame(raf);raf=0;now=null;lastY=-1;lastTime=0
+      cancelAnimationFrame(raf);raf=0;now=null;lastY=-1;lastTime=0;pitch=0;yaw=0;selected=''
       if(motion.matches){chapters=findChapters(scope);schedule()}
       else {root.removeAttribute('data-logo-ready');root.removeAttribute('data-logo-section')}
     }
@@ -198,18 +231,28 @@ export default function LogoCompanion() {
       scope.removeEventListener('load',mediaLoad,true)
       motion.removeEventListener('change',sync)
     }
-  },[])
+  },[built])
 
-  /* eslint-disable @next/next/no-img-element -- Preserve original transparent PNG and exact front/back art. */
-  return <div ref={host} className={s.companion} data-logo-companion="" aria-hidden="true">
-    <div ref={medallion} className={s.tracker}>
-      <div className={s.coin}>
-        <div className={s.front}><img src={motif} width="460" height="460" alt="" /></div>
-        {ledges.map(z=><i key={z} className={s.rim} style={{'--ev-edge-z':z+'px'}} />)}
-        <div className={s.back}><img src={motif} width="460" height="460" alt="" /></div>
+  return <div id="plate" ref={host} className={s.plate} data-logo-companion="" data-depth={step>=7} aria-hidden="true">
+    {built && <>
+      <svg className={s.field} viewBox="0 0 600 600" fill="none" aria-hidden="true">
+        <circle cx="300" cy="300" r="275" stroke="currentColor" strokeWidth=".65" />
+        <circle cx="300" cy="300" r="259" stroke="currentColor" strokeWidth=".65" strokeDasharray="1 6" />
+        <path d="M12 300h576M300 12v576" stroke="currentColor" strokeWidth=".55" strokeDasharray="2 7" />
+        <path className={s.crosses} d="M85 132h18m-9-9v18m402 314h18m-9-9v18m-15-376h18m-9-9v18M114 495h18m-9-9v18" stroke="currentColor" />
+        {Array.from({length:12},(_,i)=><path key={i} d="M300 19v13" transform={'rotate('+i*30+' 300 300)'} stroke="currentColor" />)}
+      </svg>
+      <small className={s.index}>ENZO MARK / 2027</small>
+      <div ref={medallion} className={s.tracker}>
+        <div className={s.coin} data-logo-solid="">
+          <div className={s.front}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- Preserve exact transparent artwork. */}
+            <img src={motif} width="460" height="460" alt="" />
+          </div>
+          {segments.map((style,i)=><i key={i} className={s.rim} style={style} aria-hidden="true" />)}
+          <div className={s.back} />
+        </div>
       </div>
-    </div>
-    <img className={s.still} src={motif} width="460" height="460" alt="" />
+    </>}
   </div>
-  /* eslint-enable @next/next/no-img-element */
 }

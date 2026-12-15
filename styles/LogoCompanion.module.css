@@ -1,39 +1,67 @@
-.companion {
-  --ev-diameter: clamp(65px, 6.8vw, 112px);
-  position: fixed;
-  inset: 0;
-  z-index: 5;
+.plate {
+  --ev-base: 460px;
+  --ev-face: url('/img/night-build/enzo-companion.png');
+  position: relative;
+  width: 108%;
+  margin-left: -4%;
+  aspect-ratio: 1;
   pointer-events: none;
-  overflow: clip;
+}
+.field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #44717b;
+  opacity: .54;
+  transition: opacity .55s ease;
+}
+.plate[data-depth="true"] .field { opacity: .84; }
+.crosses { color: #a5efff; opacity: .75; }
+.plate small.index {
+  position: absolute;
+  inset: auto 9% 9% auto;
+  color: #b1d2d9;
+  font-size: 10px;
 }
 .tracker {
+  --ev-diameter: 75%;
   position: absolute;
-  top: 0;
-  left: 0;
+  top: 50%;
+  left: 50%;
   width: var(--ev-diameter);
   aspect-ratio: 1;
-  perspective: 460px;
-  visibility: hidden;
+  z-index: 6;
+  perspective: 1100px;
+  transform: translate(-50%, -50%);
+}
+.plate[data-logo-ready] .tracker {
+  --ev-diameter: var(--ev-base);
+  position: fixed;
+  top: 0;
+  left: 0;
   transform: translate3d(calc(var(--ev-x, 0px) - var(--ev-diameter) / 2), calc(var(--ev-y, 0px) - var(--ev-diameter) / 2), 0) scale(var(--ev-scale, 1));
   will-change: transform;
 }
-.companion[data-logo-ready] .tracker { visibility: visible; }
 .coin {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transform: rotateY(var(--ev-ry, -21deg)) rotateX(var(--ev-rx, 12deg)) rotateZ(var(--ev-rz, -3deg));
+}
+.plate[data-logo-ready] .coin {
+  transform: rotateY(var(--ev-ry, -16deg)) rotateX(var(--ev-rx, 9deg)) rotateZ(var(--ev-rz, -3deg));
   will-change: transform;
 }
-.front, .back, .rim {
+.front, .back {
   position: absolute;
-  inset: 0;
+  inset: .1%;
   border-radius: 50%;
+  backface-visibility: hidden;
 }
-.front, .back { backface-visibility: hidden; }
-.front { transform: translateZ(6px); }
-.back { transform: rotateY(180deg) translateZ(6px); }
-.front img, .back img, .still {
+.plate[data-logo-ready] .front { transform: translateZ(19px); }
+.back { display: none; background: var(--ev-face) center / contain no-repeat; }
+.plate[data-logo-ready] .back { display: block; transform: rotateY(180deg) translateZ(19px); }
+.plate .front img {
   display: block;
   width: 100%;
   height: 100%;
@@ -41,36 +69,43 @@
   border-radius: 0;
   filter: none;
 }
-.front::after, .back::after {
+.plate[data-logo-ready] :is(.front, .back)::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: linear-gradient(148deg,#fff8dc3b 0%,#ffbfb50e 22%,transparent 33% 67%,#21000337 100%);
-  box-shadow: inset 0 0 0 .75px #fff3e64d, inset 0 -1.5px 2px #1d030337;
+  background: linear-gradient(143deg,#ffe1ce47 0%,#ffbfb50e 23%,transparent 45% 71%,#21000332 100%);
+  box-shadow: inset 0 0 0 1px #ffe6d060, inset 0 0 0 3px #c85e4f32;
 }
 .rim {
-  transform: translateZ(var(--ev-edge-z)) scale(.994);
-  background: conic-gradient(from 25deg,#6f1218,#c84d4a,#e57865,#951f24,#6e171b,#b84442,#8c2025,#6f1218);
-  box-shadow: inset 0 0 0 .7px #2b04063d;
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 30.5px;
+  height: 38.5px;
+  margin: -19.25px 0 0 -15.25px;
+  transform: rotateZ(var(--ev-facet-angle)) translateY(-228.9px) rotateX(90deg);
+  background: linear-gradient(180deg,#ffcba748,transparent 17% 69%,#38141b50), hsl(355deg 65% var(--ev-facet-light));
 }
-.still { display: none; }
+.plate[data-logo-ready] .rim { display: block; }
 @media (max-width: 767px) {
-  .companion { --ev-diameter: clamp(38px, 13.1vw, 66px); }
-  .tracker { perspective: 340px; }
-  .front { transform: translateZ(4px); }
-  .back { transform: rotateY(180deg) translateZ(4px); }
-  .rim { transform: translateZ(calc(var(--ev-edge-z) * .63)) scale(.994); }
+  .plate {
+    width: min(95vw,430px);
+    margin: 1px 0 11px;
+    align-self: start;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  /* Transforming the plate would re-anchor its fixed child to the page. */
+  .plate[data-logo-ready] {
+    left: auto;
+    margin-inline: auto;
+    align-self: center;
+    transform: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .companion {
-    position: relative;
-    inset: auto;
-    display: flex;
-    justify-content: flex-end;
-    padding: 16px 5.5vw;
-    border-top: 1px solid #b5d8dc1f;
-  }
-  .tracker { display: none; }
-  .companion .still { display: block; width: 42px; height: 42px; }
+  .coin { transform: none; }
+  .field { transition: none; }
 }

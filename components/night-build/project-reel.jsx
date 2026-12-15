@@ -212,7 +212,7 @@ export function ClosingScene() {
     </div>
     <div className={s.endContent}>
       <small>03 / Contact · New York City</small>
-      <h2>Build it<br />together<span>.</span></h2>
+      <h2>Let&apos;s Build <br />together</h2>
       <a className={s.email} href="mailto:enzo-vezzaro@live.it">Get in touch <span>↗</span></a>
       <nav aria-label="Contact links">
         <a href="https://github.com/EnzoVezzaro">GitHub ↗</a>

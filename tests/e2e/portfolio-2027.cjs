@@ -25,11 +25,18 @@ async function check(browser,name,width,height,reducedMotion){
   if(reducedMotion==='no-preference')await button('Skip animation').click()
   await button('Replay the rebuild').waitFor()
   assert.equal(await p.locator('#hero-title').evaluate(n=>n===document.activeElement),true)
-  assert.equal(await p.locator('#plate svg').count()>0,true)
+  assert.equal(await p.locator('#plate canvas').count(),0)
   const logo=p.locator('[data-logo-companion]')
   await logo.waitFor()
   assert(await logo.locator('img').first().evaluate(async img=>{await img.decode();return img.naturalWidth===460}))
+  const solid=await logo.locator('[data-logo-solid]').elementHandle()
+  assert.equal(await p.locator('#hero #plate [data-logo-solid]').count(),1)
+  assert.equal(await p.locator('[data-logo-solid]').count(),1)
   if(reducedMotion==='no-preference')await p.waitForFunction(()=>document.querySelector('[data-logo-companion]')?.dataset.logoSection==='hero')
+  const initial=await solid.evaluate(n=>({width:n.getBoundingClientRect().width,pose:getComputedStyle(n).transform}))
+  assert(initial.width>Math.min(width*.48,342),'logo must be the large hero centerpiece')
+  if(reducedMotion==='no-preference')assert.match(initial.pose,/matrix3d/)
+  else assert.equal(initial.pose,'none')
   assert.equal(await logo.evaluate(n=>getComputedStyle(n).pointerEvents),'none')
   await shot('restored-hero')
   const field=p.locator('[data-original-crew]')
@@ -52,7 +59,8 @@ async function check(browser,name,width,height,reducedMotion){
         sourceHeading:d.querySelector('h1')?.textContent,
         scripts:d.scripts.length,sandbox:f.getAttribute('sandbox'),bad:d.querySelectorAll('iframe,object,embed').length,
         external:d.defaultView.performance.getEntriesByType('resource').map(r=>r.name).filter(url=>!url.startsWith(location.origin+'/project-stage/')&&!url.startsWith('data:')),
-        build:Number(n.dataset.buildDistance), tour:Number(n.dataset.tourDistance)}
+        build:Number(n.dataset.buildDistance), tour:Number(n.dataset.tourDistance),
+        preview:Number(n.dataset.previewDistance)}
     })
     assert.match(details.sourceHeading,expected)
     assert.equal(details.scripts,0)
@@ -61,11 +69,20 @@ async function check(browser,name,width,height,reducedMotion){
     assert.deepEqual(details.external,[])
     assert(details.sourceHeight>details.h*2)
     assert(Math.abs(details.h-height)<=1)
+    assert(details.preview>0 && details.preview<details.sourceHeight-details.h,slug+' must stop before the source footer')
+    if(slug==='garage')assert(await scene.evaluate(n=>{
+      const d=n.querySelector('iframe').contentDocument
+      const lines=[...d.querySelectorAll('.w26-cut--situation .sc-split__i')]
+      return lines.length>0 && lines.every(line=>Number(d.defaultView.getComputedStyle(line).opacity)>.99)
+    }),'the original AI Garage statement must render, not just exist in the DOM')
+
     if(reducedMotion==='no-preference'){
       await position(details.h*.70)
       await p.waitForFunction(k=>document.getElementById('project-'+k).dataset.phase==='build',slug)
       await assertSameVisibleCrew()
       await p.waitForFunction(id=>document.querySelector('[data-logo-companion]')?.dataset.logoSection===id,slug)
+      assert(await solid.evaluate(n=>n.isConnected && n.getBoundingClientRect().width>0))
+      await p.waitForFunction(w=>document.querySelector('[data-logo-solid]').getBoundingClientRect().width<w*.65,initial.width)
       const mid=await scene.evaluate(n=>[...n.querySelector('iframe').contentDocument.querySelectorAll('[data-ev-part]')].map(x=>Number(x.style.getPropertyValue('--ev-step'))))
       assert(mid.some(x=>x<.95))
       if(slug==='kitty'){
@@ -103,19 +120,18 @@ async function check(browser,name,width,height,reducedMotion){
       await assertSameVisibleCrew()
       if(slug==='kitty'){
         const pose=await walkers.first().evaluate(n=>n.style.transform)
-        await position(details.build+details.h*1.25)
-        await p.waitForFunction(()=>document.querySelector('#project-kitty iframe').contentWindow.scrollY>700)
+        await position(details.build+details.tour*.74)
+        await p.waitForFunction(min=>document.querySelector('#project-kitty iframe').contentWindow.scrollY>min,details.preview*.5)
         await p.waitForFunction(()=>document.querySelector('#project-kitty iframe').contentDocument.querySelector('[data-ev-work]'))
         await p.waitForFunction(start=>document.querySelector('[data-original-agent=FRAME]').style.transform!==start,pose)
         await assertSameVisibleCrew()
         await shot('crew-working-down-page')
       }
       if(name==='desktop'||slug==='kitty')await shot(slug+'-original')
-      const max=details.sourceHeight-details.h
       await position(details.build+details.tour+2)
-      await p.waitForFunction(([id,y])=>document.getElementById('project-'+id).querySelector('iframe').contentWindow.scrollY>=y-16,[slug,max])
+      await p.waitForFunction(([id,y])=>Math.abs(document.getElementById('project-'+id).querySelector('iframe').contentWindow.scrollY-y)<3,[slug,details.preview])
       await assertSameVisibleCrew()
-      if(slug==='kitty' && name==='desktop')await shot('source-footer')
+      if(slug==='kitty' && name==='desktop')await shot('preview-end')
       await position(details.build*.34)
       await p.waitForFunction(id=>{
         const n=document.getElementById('project-'+id), f=n.querySelector('iframe')
@@ -125,16 +141,22 @@ async function check(browser,name,width,height,reducedMotion){
       await assertSameVisibleCrew()
     }else{
       assert.equal(await scene.evaluate(n=>n.querySelector('iframe').contentDocument.documentElement.hasAttribute('data-ev-motion')),false)
+      await scene.getByRole('button',{name:'Preview next section'}).click()
+      await p.waitForFunction(([id,y])=>Math.abs(document.getElementById('project-'+id).querySelector('iframe').contentWindow.scrollY-y)<3,[slug,details.preview])
+      await scene.getByRole('button',{name:'Return to original hero'}).click()
+      assert.equal(await scene.evaluate(n=>n.querySelector('iframe').contentWindow.scrollY),0)
     }
-    await scene.getByRole('link',{name:slug==='quisqueya'?'GitHub ↗':'Open original ↗'}).waitFor()
+    await scene.getByRole('link',{name:slug==='quisqueya'?'Visit GitHub ↗':'Visit site ↗'}).waitFor()
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
   }
   const footer=p.locator('#contact')
   await footer.scrollIntoViewIfNeeded()
+  await footer.getByRole('heading',{name:"Let's Build together",exact:true}).waitFor()
   assert.equal(await footer.locator('a').first().getAttribute('href'),'mailto:enzo-vezzaro@live.it')
   assert.equal(await footer.locator('[data-footer-agent]').count(),10)
   if(reducedMotion==='no-preference')await p.waitForFunction(()=>document.querySelector('[data-logo-companion]')?.dataset.logoSection==='contact')
   else assert.equal(await logo.getAttribute('data-logo-ready'),null)
+  assert(await solid.evaluate(n=>n.isConnected))
   await shot('restored-footer')
   await button('Back to classic').click()
   assert.deepEqual(await p.locator('h1').allTextContents(),original)

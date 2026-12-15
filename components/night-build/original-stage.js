@@ -19,6 +19,27 @@ const targetSelectors = {
   body4ai: ['#top', '#hero-title', '.hero-visual', '.hero-actions, .hero-primary'],
   garage: ['.w26-bar', '#w26-title', '.w26-static-logo--hero, .w26-hero__card', '.w26-hero__foot .w26-pill, .w26-hero__card-open'],
 }
+// One authored follow-on section per source. Keep the iframe original and
+// bound the outer scroll to the showcase rather than replaying the whole site.
+const previewSelectors = {
+  kitty: '#discover',
+  proagents: 'main > .pa-section',
+  quisqueya: '.markdown-body',
+  body4ai: '#latest-reviews',
+  garage: '.w26-cut--situation',
+}
+
+function previewCut(doc, id, scrollY, h, max) {
+  const selected = doc.querySelector(previewSelectors[id])
+  const r = selected?.getBoundingClientRect()
+  if (!r || r.height < 2) return { selected: null, travel: Math.min(max, h * .95) }
+  const start = r.top + scrollY
+  const depth = Math.min(r.height, h * .78)
+  // Put the authored heading and a meaningful chunk of content in the final
+  // viewport, without pushing to a second follow-on section or source footer.
+  const end = Math.max(start - h * .16, start + depth - h * .83)
+  return { selected, travel: clamp(end, 0, max) }
+}
 const common = ['header, nav, [role=banner]', 'main h1, h1', 'main img, main picture, main [role=img]', 'main a[href], main button']
 const NOUN = { frame: 'navigation', title: 'headline', caption: 'intro', image: 'artwork', link: 'controls' }
 const WALK_NOUN = { frame: 'section', title: 'heading', image: 'image', link: 'button' }
@@ -141,12 +162,13 @@ function heroKind(role, r, view) {
   return 'drag'
 }
 
-function walkCandidates(doc, parts, scrollY, view) {
+function walkCandidates(doc, parts, scrollY, view, landmark) {
   const list = []
   for (const [role, kind, query] of walkKinds) {
     for (const el of doc.querySelectorAll(query)) {
+      if (landmark && !landmark.contains(el)) continue
       const r = visibleBox(doc, el)
-      if (!r || r.width > view.w * 1.02 || r.top + scrollY < view.h) continue
+      if (!r || r.width > view.w * 1.02 || (!landmark && r.top + scrollY < view.h)) continue
       if (kind === 'type' && (r.height > 260 || el.textContent.trim().length < 2)) continue
       if (role === 'image' && (r.width < 110 || r.height < 80 || r.height > view.h * 0.7 || r.width * r.height > view.w * view.h * 0.5)) continue
       if (role === 'frame' && (r.width < 140 || r.height < 70 || r.height > view.h * 0.75)) continue
@@ -236,6 +258,10 @@ export function attachStage({ id, total, frame }) {
 .hero-kicker, .hero-copy h1, .hero-description, .hero-actions, .hero-visual, .hero-visual [style*="animation-delay"] {
   animation: none !important;
 }
+` : '') + (id === 'garage' ? `
+/* A deep scroll capture can leave the source engine's inner line spans at
+   opacity zero after the engine is removed. Keep its original text visible. */
+.w26 .sc-split__i { opacity:1!important; transform:none!important; }
 ` : '')
   doc.head.append(sheet)
   const styled = new Map()
@@ -302,9 +328,9 @@ export function attachStage({ id, total, frame }) {
     const title = parts.find(p => p.role === 'title')
     anchor = title ? [title.slot.x + 6, title.slot.y + title.slot.h + 8] : null
     const documentHeight = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight)
-    const travel = Math.max(0, documentHeight - h)
+    const { selected, travel } = previewCut(doc, id, scrollY, h, Math.max(0, documentHeight - h))
     const conflicts = (a, b) => nests(a.node, b.node)
-    walk = scheduleWalk(walkCandidates(doc, parts, scrollY, view), view.h, travel, conflicts)
+    walk = scheduleWalk(walkCandidates(doc, parts, scrollY, view, selected), view.h, travel, conflicts)
       .map(w => {
         w.node.setAttribute('data-ev-work', 'queued')
         return shape(doc, w, scrollY, view)
@@ -312,7 +338,9 @@ export function attachStage({ id, total, frame }) {
     doc.documentElement.removeAttribute('data-ev-measure')
     total.dataset.originalParts = parts.filter(p => p.role !== 'caption').length
     total.dataset.walkEdits = walk.length
-    metrics = { travel, build: h * 2.3, tour: Math.max(h * 0.78, travel * 1.02) + h * 0.27, hold: h * 0.34, view }
+    const tour = (id === 'quisqueya' ? h * .98 : Math.max(h * .78, travel * .70)) + h * .22
+    metrics = { travel, build: h * 1.55, tour, hold: h * .24, view }
+    total.dataset.previewDistance = Math.round(travel)
     total.dataset.buildDistance = Math.round(metrics.build)
     total.dataset.tourDistance = Math.round(metrics.tour)
     if (!media.matches) { restoreAll(); return }
@@ -332,7 +360,10 @@ export function attachStage({ id, total, frame }) {
     const { build, tour, travel, view } = metrics
     const p = clamp(offset / build)
     const browse = clamp((offset - build) / tour)
-    const amount = Math.round(progress(offset, build + scene.clientHeight * 0.27, build + tour) * travel)
+    const advance = progress(offset, build + scene.clientHeight * .22, build + tour)
+    // Cover repository file listings briskly, then slow at the authored README.
+    const sweep = id === 'quisqueya' ? 1 - (1 - advance) ** 2 : advance
+    const amount = Math.round(sweep * travel)
     const phase = p < 1 ? 'build' : browse < 1 ? 'walk' : 'done'
     if (total.dataset.phase !== phase) total.dataset.phase = phase
     if (amount !== previous) {

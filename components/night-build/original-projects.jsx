@@ -25,6 +25,7 @@ function OriginalStage({ item, i }) {
   const ref=useRef(null)
   const [active,setActive]=useState(i===0)
   const [loaded,setLoaded]=useState(false)
+  const [viewingPreview,setViewingPreview]=useState(false)
 
   useEffect(()=>{
     const current=ref.current
@@ -39,13 +40,22 @@ function OriginalStage({ item, i }) {
     return ()=>{watch.disconnect();window.removeEventListener('hashchange',followHash)}
   },[id])
   useOriginalStage(id,ref,loaded)
+  function jumpPreview(){
+    const root=ref.current
+    const frame=root.querySelector('iframe')
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches || !frame?.contentWindow)return
+    frame.contentWindow.scrollTo({top:viewingPreview?0:Number(root.dataset.previewDistance)||0,behavior:'instant'})
+    setViewingPreview(!viewingPreview)
+  }
   return <article ref={ref} id={'project-'+id} data-original-project={id} className={s.chapter} aria-label={title}>
     <div className={s.screen}>
       {active && <iframe title={title + ' original page'} src={'/project-stage/'+id+'.html'} onLoad={()=>setLoaded(true)} sandbox="allow-same-origin" tabIndex="-1"/>}
       <div className={s.navigation}>
         <span><b>0{i+1} / 05</b><span>{title}</span></span>
         <nav aria-label={title+' controls'}>
-          <a href={url} target="_blank" rel="noreferrer">{id==='quisqueya'?'GitHub ↗':'Open original ↗'}</a>
+          <button className={s.previewJump} type="button" onClick={jumpPreview} disabled={!loaded}
+            aria-label={viewingPreview?'Return to original hero':'Preview next section'}>{viewingPreview?'Top ↑':'Section ↓'}</button>
+          <a className={s.visit} href={url} target="_blank" rel="noreferrer">{id==='quisqueya'?'Visit GitHub ↗':'Visit site ↗'}</a>
           <a href={i+1<items.length?'#project-'+items[i+1][0]:'#notes'}>Next ↓</a>
         </nav>
         <i aria-hidden="true"/>
@@ -59,7 +69,7 @@ export default function OriginalProjects(){
     <header className={s.intro}>
       <small>01 / SELECTED WORK</small>
       <h2 id="work-title">The original<br/>sites<span>.</span></h2>
-      <p>Scroll to assemble each project’s own page, then keep going to explore it.</p>
+      <p>Scroll to build each project’s original home page and see one section. Open the site to explore the rest.</p>
       <a href="#project-kitty">Start with Kitty ↓</a>
     </header>
     {items.map((item,i)=><OriginalStage key={item[0]} item={item} i={i}/>)}

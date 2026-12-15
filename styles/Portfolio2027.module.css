@@ -146,18 +146,6 @@
 .copy a:first-child { background-color: var(--ice); color: var(--coal); border-radius: 99px; padding: 2px 21px; }
 .copy a:first-child:hover { background: #fff; color: var(--coal); }
 .copy a span { margin-left: 12px; }
-.study { position: relative; width: 118%; aspect-ratio: 1; margin-left: -13%; }
-.study svg, .study canvas { width: 100%; height: 100%; position: absolute; inset: 0; }
-.orbit { color: #397d8b; transform: translateY(var(--back-shift,0)); animation: enter .55s ease-out; }
-.study canvas { transform: translateY(var(--core-shift,0)) rotate(var(--turn,0deg)); animation: wire .65s cubic-bezier(.22,.75,.16,1); }
-.arc { color: var(--ice); transform: translateY(var(--front-shift,0)); animation: enter .55s ease-out; }
-.next {
-  position: absolute; right: 8%; bottom: 6%; display: flex; align-items: center; gap: 10px;
-  min-height: 44px; padding: 0 10px; border-radius: 24px; background: #06090be8;
-  font: 400 12px var(--font-accent); text-transform: uppercase; letter-spacing: .04em;
-}
-.next b { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #375963; font-size: 20px; color: var(--ice); border-radius: 50%; }
-.next:hover b { border-color: var(--ice); }
 .rail { gap: 22px; min-height: 76px; border-block: 1px solid var(--line); }
 .rail small { margin-right: auto; text-transform: none; color: var(--ice); }
 .rail button { color: var(--mist); font-size: 13px; }
@@ -175,7 +163,6 @@
 
 @keyframes enter { from { opacity: .12; } to { opacity: 1; } }
 @keyframes lift { from { opacity: 0; transform: translateY(25px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes wire { from { opacity: 0; transform: scale(.72) rotate(-35deg); } to { opacity: 1; } }
 
 @media (min-width: 768px) and (max-width: 1060px) {
   .copy p { max-width: 90%; }
@@ -184,7 +171,6 @@
   .copy p { font-size: 16px; }
   .copy a { font-size: 13px; }
   .copy a:first-child { padding: 1px 15px; }
-  .study { margin-left: -10%; }
 }
 @media (max-width: 767px) {
   .launch { bottom: calc(15px + env(safe-area-inset-bottom)); right: 16px; height: 48px; }
@@ -210,8 +196,6 @@
   .copy a { font-size: 12px; }
   .copy a span { margin-left: 6px; }
   .night .subtitle { font-size: 10px; }
-  .study { width: min(96vw,430px); margin: -4px 0 8px; align-self: start; left: 50%; transform: translateX(-50%); }
-  .next { right: 3%; bottom: 4%; font-size: 10px; }
   .rail { justify-content: space-between; min-height: 65px; gap: 10px; }
   .rail small { display: none; }
   .notes { display: block; padding: 65px 0; }
@@ -226,5 +210,4 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .night, .night *, .launch { transition: none !important; animation: none !important; }
-  .study canvas, .study svg { transform: none; }
 }

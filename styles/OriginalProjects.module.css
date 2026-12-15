@@ -4,7 +4,7 @@
 .intro a { display:inline-flex; align-items:center; min-height:44px; font-size:14px; margin-top:10px; }
 .chapter { width:100%; }
 .screen { width:100%; position:relative; height:100vh; height:100dvh; isolation:isolate; background:#101820; }
-.screen iframe { display:block; width:100%; height:100%; border:0; background:#101820; }
+.screen iframe { display:block; width:100%; height:100%; border:0; background:#101820; pointer-events:none; }
 .sharedCrew { position:fixed; inset:0; pointer-events:none; z-index:21; overflow:hidden; visibility:hidden; }
 .sharedCrew[data-crew-visible] { visibility:visible; }
 .guides { position:absolute; inset:0; overflow:visible; }
@@ -24,15 +24,27 @@
 .navigation b { color:#a5e6dc; white-space:nowrap; font:10px var(--font-accent); }
 .navigation nav { display:flex; gap:12px; flex-shrink:0; font-size:12px; }
 .navigation a { display:inline-flex; align-items:center; min-height:44px; white-space:nowrap; }
+.navigation a.visit {
+  color:#0d1b1d; background:#a5f1df; min-height:36px; padding-inline:12px;
+  align-self:center; border-radius:4px; font-weight:700;
+}
+.navigation a.visit:hover, .chapter[data-phase="done"] .navigation a.visit { color:#0d1b1d; background:#d6fff5; }
+.chapter[data-phase="done"] .navigation { border-color:#96c8bb; }
+.previewJump { display:none; min-height:44px; cursor:pointer; }
+.previewJump:disabled { opacity:.55; cursor:default; }
+@media (prefers-reduced-motion: reduce) {
+  .previewJump { display:inline-flex; align-items:center; white-space:nowrap; }
+}
 .navigation i { display:none; position:absolute; inset:auto 0 0; height:2px; transform:scaleX(var(--scene-progress,0)); transform-origin:left; background:#91e4da; }
 @media (prefers-reduced-motion: no-preference) {
   .chapter[data-original-motion] { min-height:calc(100dvh + var(--scene-distance, 240dvh)); }
   .chapter[data-original-motion] .screen { position:sticky; top:0; }
-  .chapter[data-original-motion] iframe { pointer-events:none; }
   .chapter[data-original-motion] .navigation i { display:block; }
 }
 @media (max-width:520px) {
   .walker b { display:none; }
   .navigation { padding-inline:8px; }
+  .navigation nav { gap:8px; }
+  .navigation a.visit { padding-inline:7px; }
   .navigation b { display:none; }
 }

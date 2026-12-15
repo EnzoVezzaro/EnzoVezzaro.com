@@ -3,16 +3,16 @@ import s from '../../styles/Portfolio2027.module.css'
 
 // The first three edits aim at the real home route; later ones follow its replacement.
 export const crew = [
-  ['FRAME', 'Setting the stage', '#Navbar > ul', '#9af6e1', 8, 14],
-  ['TYPE', 'Rewriting the opening line', 'main h2', '#ffd289', 26, 24],
-  ['SCALE', 'Resizing the headline', 'main h1', '#c5abff', 12, 46],
-  ['EDIT', 'Introducing the work', '#intro', '#fca9bd', 29, 69],
-  ['LINK', 'Connecting the archive', '#links', '#90cfff', 4, 76],
-  ['FORM', 'Drawing the knot', '#plate', '#b3fb87', 70, 37],
-  ['DEPTH', 'Separating the planes', '#plate canvas', '#83efff', 81, 56],
-  ['CURATE', 'Indexing five projects', '#index-link', '#ffb392', 55, 16],
-  ['RELAY', 'Opening contact', '#navigation', '#ff9ae1', 80, 8],
-  ['VERIFY', 'Finishing the build', '#edition-tools', '#ecf8a1', 66, 76],
+  ['FRAME', 'Measure the original navigation', '#Navbar > ul', '#9af6e1', 8, 14],
+  ['TYPE', 'Select the original introduction', 'main h2', '#ffd289', 26, 24],
+  ['SCALE', 'Measure the original name', 'main h1', '#c5abff', 12, 46],
+  ['EDIT', 'Set the new navigation', '#navigation', '#fca9bd', 29, 69],
+  ['LINK', 'Place the role label', '#studio-role', '#90cfff', 4, 76],
+  ['FORM', 'Typeset the headline', '#hero-title', '#b3fb87', 70, 37],
+  ['DEPTH', 'Assemble the signal plate', '#plate', '#83efff', 81, 56],
+  ['CURATE', 'Place the introduction', '#intro', '#ffb392', 55, 16],
+  ['RELAY', 'Wire the project link', '#links', '#ff9ae1', 80, 8],
+  ['VERIFY', 'Hand over the new edition', '#edition-tools', '#ecf8a1', 66, 76],
 ]
 
 function Pointer() {

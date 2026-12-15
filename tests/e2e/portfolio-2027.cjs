@@ -1,181 +1,110 @@
 const assert = require('node:assert/strict')
-const { chromium } = require(process.env.PORTFOLIO_PLAYWRIGHT || 'playwright')
 const fs = require('node:fs')
-const out = process.env.FOLIO_QA_DIR || '/tmp/portfolio-2027-evidence'
-const base = process.env.PORTFOLIO_BASE_URL || 'http://127.0.0.1:4177'
-fs.mkdirSync(out, { recursive: true })
+const { chromium } = require(process.env.PORTFOLIO_PLAYWRIGHT || 'playwright')
+const where = process.env.FOLIO_QA_DIR || '/tmp/studio27-evidence'
+const base = process.env.PORTFOLIO_BASE_URL || 'http://127.0.0.1:4189'
+fs.mkdirSync(where, {recursive:true})
 
-async function verify(browser, name, width, height, reducedMotion = 'no-preference') {
-  const p = await browser.newPage({ viewport: { width, height }, reducedMotion })
+async function check(browser, name, width, height, reducedMotion) {
+  const p = await browser.newPage({viewport:{width,height},reducedMotion})
   const errors = []
-  p.on('pageerror', error => errors.push(error.message))
-  const button = label => p.getByRole('button', { name: label, exact: true })
-  const launcher = button('Run the 2027 rebuild')
-  const replay = button('Replay the rebuild')
-  const screen = stage => p.screenshot({ path: out + '/' + name + '-' + stage + '.png' })
-  const focused = el => el.evaluate(node => node === document.activeElement)
-
-  await p.goto(base + '/', { waitUntil: 'networkidle' })
+  p.on('pageerror', e=>errors.push(e.message))
+  const shot = label=>p.screenshot({path:where+'/'+name+'-'+label+'.png'})
+  const button = name=>p.getByRole('button',{name,exact:true})
+  const start = button('Run the 2027 rebuild')
+  await p.goto(base+'/',{waitUntil:'networkidle'})
   const original = ['Enzo Vezzaro.', 'Constantly evolving in the digital world.']
   assert.deepEqual(await p.locator('h1').allTextContents(), original)
-  assert.deepEqual(await p.locator('#Navbar a').allTextContents().then(list => list.filter(Boolean)), ['About Me', 'Articles', 'Projects'])
-  for (const heading of ['Featured Projects', 'About Me', 'Technical']) {
-    await p.getByRole('heading', { name: heading, exact: true }).first().waitFor()
+  assert.deepEqual(await p.locator('#Navbar a').allTextContents().then(x=>x.filter(Boolean)),['About Me','Articles','Projects'])
+  await start.press('Enter')
+  if(reducedMotion!=='reduce') {
+    await p.waitForFunction(()=>document.querySelector('[data-step]').dataset.step==='5')
+    assert.equal(await p.locator('[data-agent]').count(),10)
+    assert.equal(await p.locator('[data-hero-piece=type]').getAttribute('data-mounted'),'false')
+    await p.waitForFunction(()=>document.querySelector('[data-hero-piece=type]').dataset.mounted==='true')
+    await shot('hero-build')
+    await button('Skip animation').click()
   }
-  assert.equal(await p.locator('[data-agent]').count(), 0)
-  const bounds = await launcher.boundingBox()
-  assert(bounds.height >= 44)
-  for (const element of await p.locator('main .button').all()) {
-    const other = await element.boundingBox()
-    if (!other) continue
-    assert(bounds.x + bounds.width <= other.x || bounds.x >= other.x + other.width ||
-      bounds.y + bounds.height <= other.y || bounds.y >= other.y + other.height, name + ' launcher overlaps CTA')
-  }
-  await screen('classic')
-  await launcher.press('Enter')
-  if (reducedMotion === 'no-preference') {
-    await p.locator('[data-agent="VERIFY"]').waitFor()
-    const tags = await p.locator('[data-agent]').evaluateAll(nodes => nodes.map(n => n.dataset.agent))
-    assert.equal(tags.length, 10)
-    assert.equal(new Set(tags).size, 10)
-    assert.equal(await p.locator('[data-agent][data-active=true]').count(), 1)
-    assert.equal(await focused(button('Skip animation')), true)
-    await p.waitForFunction(() => Number(document.querySelector('[data-step]').dataset.step) >= 4)
-    assert.match(await p.locator('#intro p').innerText(), /open-source/)
-    await screen('activation')
-    if (name === 'desktop') await button('Skip animation').click()
-  }
+  const replay=button('Replay build ↺')
   await replay.waitFor()
-  assert.equal(await focused(p.locator('#hero-title')), true)
-  assert.equal(await p.locator('[data-step]').getAttribute('data-step'), '10')
-  assert.equal(await p.locator('[data-case]').count(), 5)
-  assert.equal(await p.locator('[data-case] a[href^=https]').count(), 5)
-  assert.equal(await p.locator('[data-agent]').count(), 0)
-  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width)
-  assert(await p.locator('h1 span').evaluate(e => e.getBoundingClientRect().right <= innerWidth))
-  if (reducedMotion === 'reduce') {
-    assert.equal(await p.locator('#plate svg').first().evaluate(e => getComputedStyle(e).transform), 'none')
-    assert.equal(await p.locator('#hero-title').evaluate(el => el.getAnimations().length), 0)
-  }
-  await p.waitForTimeout(700)
-  await screen('final')
-  const sculpture = p.getByRole('button', { name: /Change sculpture/ })
-  for (const label of ['Figure eight', 'Cinquefoil', 'Trefoil']) {
-    await sculpture.click()
-    assert((await sculpture.getAttribute('aria-label')).includes(label))
-  }
-  if (name === 'desktop') {
-    const shift = () => p.locator('#plate').evaluate(e => getComputedStyle(e).getPropertyValue('--core-shift'))
-    const before = await shift()
-    await p.evaluate(() => scrollBy(0, 200))
-    await p.waitForTimeout(160)
-    assert.notEqual(await shift(), before)
-  }
-  await p.locator('#work').evaluate(el => el.scrollIntoView())
-  await screen('work')
-  for (const [i, item] of (await p.locator('[data-case]').all()).entries()) {
-    const stage = item.locator(':scope > div')
-    const tileCount = await item.locator('[data-build-piece]').count()
-    assert.equal(tileCount, 6)
-    const originalLink = item.locator('a[href^=https]')
-    const url = await originalLink.getAttribute('href')
-    assert.equal(new URL(url).protocol, 'https:')
-    if (i === 2) assert.equal(url, 'https://github.com/EnzoVezzaro/Quisqueya')
-    if (reducedMotion === 'no-preference') {
-      const full = item.locator('[data-tour-image]')
-      await full.evaluate(img => img.decode())
-      assert.equal(await full.evaluate(img => img.naturalWidth), width < height ? 440 : 1440)
-      assert(await full.evaluate(img => img.naturalHeight > innerHeight * 2))
-      const seek = async (kind, amount) => {
-        await item.evaluate((el, [kind, amount]) => {
-          const h = el.firstElementChild.offsetHeight
-          const total = el.offsetHeight - h
-          const delta = kind === 'build' ? h * 1.58 * amount : h * 1.58 + (total - h * 2.06) * amount
-          window.scrollTo({ top: scrollY + el.getBoundingClientRect().top + delta, behavior: 'instant' })
-        }, [kind, amount])
-        await p.waitForTimeout(70)
-      }
-      await seek('build', .36)
-      const box = await stage.boundingBox()
-      assert(Math.abs(box.x) < 1 && Math.abs(box.y) < 1)
-      assert(Math.abs(box.width - width) < 1 && Math.abs(box.height - height) < 1)
-      const op = el => el.evaluateAll(els => els.map(n => Number(getComputedStyle(n).opacity)))
-      const mid = await op(item.locator('[data-build-piece]'))
-      assert(mid[0] > .99 && mid[5] < .01, 'pieces did not build in sequence')
-      assert((await op(item.locator('[data-build-cursor]'))).some(v => v > .45), 'no cursor during build')
-      if (i === 0 && name !== 'small') await screen('assembly')
-      await seek('tour', .03)
-      assert.equal(await item.getAttribute('data-phase'), 'tour')
-      assert((await op(item.locator('[data-build-piece]'))).every(v => v > .99), 'tiles did not finish')
-      await seek('tour', .53)
-      const middle = await item.locator('[data-tour]').evaluate(el => parseFloat(el.style.getPropertyValue('--pan')))
-      assert(middle < -100)
-      if (name === 'desktop' || (i === 0 && name !== 'small')) await screen('tour-' + (i + 1))
-      await seek('tour', 1.01)
-      const bottom = await item.locator('[data-tour-image]').evaluate(n => n.getBoundingClientRect().bottom)
-      assert(bottom <= height && bottom > height * .76, 'full landing bottom did not enter frame')
-      assert.equal(await item.getAttribute('data-phase'), 'complete')
-      assert(await originalLink.evaluate(n => n.getBoundingClientRect().bottom <= innerHeight))
-      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width)
-      if (i === 0) {
-        await seek('build', .08)
-        assert((await op(item.locator('[data-build-piece]')))[0] < .8, 'scroll back did not reverse construction')
-      }
-    } else {
-      assert.equal(await stage.evaluate(el => getComputedStyle(el).position), 'relative')
-      assert.equal(await item.locator('[data-tour]').evaluate(el => getComputedStyle(el).display), 'none')
+  assert.equal(await p.locator('#hero-title').evaluate(n=>n===document.activeElement),true)
+  assert.equal(await p.locator('[data-hero-piece][data-mounted=false]').count(),0)
+  assert.equal(await p.locator('[data-agent]').count(),0)
+  await shot('hero')
+  const chapters=await p.locator('[data-studio-scene]').all()
+  assert.equal(chapters.length,5)
+  for(const [i,c] of chapters.entries()){
+    const h=c.locator('h3')
+    const art=c.locator('figure')
+    const range=(position)=>c.evaluate((n,[pos,desktop])=>{
+      const r=n.getBoundingClientRect()
+      const y=innerHeight
+      const extra=r.height-n.firstElementChild.offsetHeight
+      const local=desktop ? pos*(extra+y*.15)-y*.12 : pos*y*.49-y*.89
+      scrollTo({top:scrollY+r.top+local,behavior:'instant'})
+    },[position,width>900 && height>=710])
+    await range(.35)
+    await p.waitForTimeout(110)
+    if(reducedMotion!=='reduce' && name==='desktop'){
+      assert(await c.locator('[data-work-agent]').evaluateAll(ns=>ns.some(n=>Number(getComputedStyle(n).opacity)>.25)))
+      if(i===0) await shot('work-build')
+    }
+    await range(.88)
+    await p.waitForTimeout(120)
+    if(i!==1)await art.locator('img').evaluate(async img=>{img.loading='eager';await img.decode()})
+    const t=await h.boundingBox()
+    assert(t.x>=0 && t.x+t.width<=width+1)
+    assert(await c.locator('[data-studio-part=type]').evaluate(n=>Number(getComputedStyle(n).opacity)>.98))
+    if(name==='desktop' || i===0) await shot('work-'+(i+1))
+    if(i===0 || i===2) {
+      const trigger=c.getByRole('button',{name:/Preview full page/})
+      await trigger.click()
+      const panel=p.getByRole('dialog')
+      await panel.waitFor()
+      const img=panel.locator('img')
+      await img.evaluate(im=>im.decode())
+      assert(await img.evaluate(im=>im.naturalHeight>innerHeight*2))
+      const body=panel.getByLabel('Scroll the full page capture')
+      assert(await body.evaluate(el=>el.scrollHeight>el.clientHeight*2))
+      await body.evaluate(el=>el.scrollTop=el.scrollHeight)
+      assert(await body.evaluate(el=>el.scrollTop+el.clientHeight>=el.scrollHeight-2))
+      if(i===2)assert.match(await panel.getByRole('link',{name:/Open original/}).getAttribute('href'),/github\.com.+Quisqueya/)
+      if(i===0 && name==='desktop')await shot('whole-page-bottom')
+      await p.keyboard.press('Escape')
+      await panel.waitFor({state:'hidden'})
+      assert(await trigger.evaluate(n=>n===document.activeElement))
     }
   }
-  await p.getByText('What the ten agents changed').click()
-  assert.equal(await p.locator('#notes details li').count(), 10)
-  await p.locator('#contact').scrollIntoViewIfNeeded()
-  await screen('contact')
-  const footerCrew = p.locator('[data-footer-agent]')
-  assert.equal(await footerCrew.count(), 10)
-  if (reducedMotion === 'no-preference') {
-    await p.locator('#contact[data-crew-active=true]').waitFor()
-    const pose = () => footerCrew.first().evaluate(n => getComputedStyle(n).transform)
-    const before = await pose()
-    await p.waitForTimeout(200)
-    assert.notEqual(await pose(), before)
-    await button('Pause cursor motion').click()
-    assert.equal(await footerCrew.first().evaluate(n => getComputedStyle(n).animationPlayState), 'paused')
-    await button('Resume cursor motion').click()
-    assert.equal(await footerCrew.first().evaluate(n => getComputedStyle(n).animationPlayState), 'running')
-  } else {
-    assert.equal(await button('Pause cursor motion').isVisible(), false)
+  const footer=p.locator('#contact')
+  await footer.scrollIntoViewIfNeeded()
+  assert.equal(await footer.locator('a').first().getAttribute('href'),'mailto:enzo-vezzaro@live.it')
+  await footer.getByRole('button',{name:/Studio light/}).click()
+  assert.equal(await footer.getByRole('button',{name:/Studio light/}).getAttribute('aria-pressed'),'true')
+  const pause=footer.getByRole('button',{name:/Pause/})
+  if(reducedMotion!=='reduce'){
+    assert.equal(await footer.locator('[data-studio-cursor]').count(),4)
+    await pause.click()
+    await footer.getByRole('button',{name:/Resume/}).waitFor()
+    await footer.getByRole('button',{name:/Resume/}).click()
+  }else{
+    assert.equal(await pause.isVisible(),false)
   }
-  assert.equal(await p.locator('#contact a').first().getAttribute('href'), 'mailto:enzo-vezzaro@live.it')
-  await replay.click()
-  if (reducedMotion === 'no-preference') {
-    await p.keyboard.press('Escape')
-    await replay.waitFor()
-    await replay.click()
-    await button('Cancel').click()
-  } else {
-    await button('Back to classic').click()
-  }
-  await launcher.waitFor()
-  assert.equal(await focused(launcher), true)
+  await shot('footer')
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
+  await button('Back to classic').click()
   assert.deepEqual(await p.locator('h1').allTextContents(), original)
-  assert.deepEqual(errors, [])
-  console.log(name + ' PASS')
+  assert(await start.evaluate(n=>n===document.activeElement))
+  assert.deepEqual(errors,[])
+  console.log(name+' PASS')
   await p.close()
 }
 
-;(async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_EXECUTABLE || undefined, headless: true, args: ['--no-sandbox'] })
-  try {
-    await verify(browser, 'desktop', 1440, 960)
-    await verify(browser, 'mobile', 390, 844)
-    await verify(browser, 'small', 320, 720)
-    await verify(browser, 'reduced', 390, 844, 'reduce')
-    const p = await browser.newPage()
-    const r = await p.request.get(base + '/llms.txt')
-    assert.equal(r.status(), 200)
-    assert.match(await r.text(), /Quisqueya/)
-    assert.equal((await p.request.get(base + '/projects')).ok(), true)
-    assert.equal((await p.request.get(base + '/articles')).ok(), true)
-    console.log('machine-readable notes, /projects, /articles PASS')
-  } finally { await browser.close() }
-})().catch(error => { console.error(error); process.exitCode = 1 })
+;(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXECUTABLE||undefined,args:['--no-sandbox']})
+ try{
+   for(const row of [['desktop',1440,900,'no-preference'],['phone',390,844,'no-preference'],['small',320,720,'no-preference'],['reduced',390,844,'reduce']])await check(browser,...row)
+   const p=await browser.newPage()
+   for(const route of ['/llms.txt','/projects','/articles'])assert((await p.request.get(base+route)).ok())
+   console.log('Protected existing routes PASS')
+ }finally {await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

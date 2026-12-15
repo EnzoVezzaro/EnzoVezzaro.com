@@ -1,12 +1,14 @@
-# Portfolio 2027 project studio
+# Vezzaro / Studio 27
 
-The classic homepage remains the entry point. Run the 2027 rebuild, then open **Work**. Six animated cursors bring six separate pieces of each real cover into a viewport-sized workbench. The pieces rotate/translate into their slots before the page tour takes over. The cursors simulate editorial and layout work; they do not run models or edit the source projects.
+The classic homepage stays intact. **Run the 2027 rebuild** opens Studio 27. The browser measures real DOM targets and choreographs the cursors around the navigation, live typography, SVG signal plate and project link. The edition is original React, SVG and CSS, not a stock component or a runtime AI call.
 
-The initial assembly takes 1.58 viewport heights of real scroll. The captured page then advances slightly slower than the visitor's scroll, with a hold at the end. Visitors can reverse any part of the sequence or use the down-arrow link to skip to the next project. Every scene links to its live source. The closing scene keeps the same ten cursors in motion only while visible, with a Pause button and a reduced-motion fallback. Reduced motion also removes sticky construction and displays static covers with the original links.
+**Work** uses a native scrolling editorial layout. Each project stages four real elements: FRAME draws its structure, TYPE sets its headline, IMAGE places its artwork, and LINK connects the actual actions. The same four named roles return in the closing workshop, with a pause control and a working light. The no-motion path skips the opening animation, displays project content immediately and keeps the closing cursors static.
 
-## Capture sources
+The design references were MotionSites (art direction and pacing), the public Framer Agent Animation demo (legible placement against live elements) and Enzo’s AI Garage NYC 2026 site (cursor work and the layered close). No component code or design template was purchased or copied.
 
-1440px desktop and 440px phone captures, verified December 15, 2026:
+## Original pages and artwork
+
+The projects' live websites are linked. **Full landing page** or **Full repository** opens a full-height, desktop/phone-specific visual capture in a native dialog. It is a visual preview, not an iframe. Quisqueya links to the live game and previews its public source repository. AI Garage’s animated original is represented by its actual ten scroll states to avoid blank tracks from pinned sections. All project screenshots/assets are from Enzo’s own public project sites or assets; the ProAgents terminal is a bespoke editorial illustration, not claimed as a literal console screenshot.
 
 - Kitty: https://kitty-game-composer.vercel.app/
 - ProAgents: https://proagents.reposell.dev/
@@ -14,6 +16,4 @@ The initial assembly takes 1.58 viewport heights of real scroll. The captured pa
 - Body4AI: https://www.body4ai.com/
 - AI Garage NYC: https://aigarage.nyc/#/2026
 
-Kitty, ProAgents, Quisqueya and Body4AI use full-document WebP scans, from top to footer. AI Garage has animated, pinned sections, so its tour sequences ten real viewport captures from the source's opening to its contact section. Keeping those actual scroll states avoids the empty sticky tracks created by a single full-page capture. Captures are visual, not interactive embeds.
-
-Browser regression: `tests/e2e/portfolio-2027.cjs` checks individual assembly states, real source media, document travel and bottom, every project's viewport size, reduced motion, and pausing/resuming the closing crew.
+Browser regression: `tests/e2e/portfolio-2027.cjs` exercises the classic → Studio transition, projects, full capture scroll, Escape and focus restoration, the footer light and pause controls, reduced motion and return to the classic site.

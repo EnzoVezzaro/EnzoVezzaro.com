@@ -29,22 +29,24 @@ async function check(browser,name,width,height,reducedMotion){
   assert.equal(await p.locator('#plate canvas').count(),0)
   const ground=await p.locator('#hero').evaluate(n=>getComputedStyle(n.parentElement.parentElement).backgroundColor)
   assert.equal(ground,'rgb(12, 12, 15)')
-  const logo=p.locator('[data-logo-companion]')
+  const logo=p.locator('#brand-home img')
   await logo.waitFor()
-  assert(await logo.locator('img').first().evaluate(async img=>{await img.decode();return img.naturalWidth===460}))
-  const solid=await logo.locator('[data-logo-solid]').elementHandle()
-  assert.equal(await p.locator('#hero #plate [data-logo-solid]').count(),1)
-  assert.equal(await p.locator('[data-logo-solid]').count(),1)
-  if(reducedMotion==='no-preference')await p.waitForFunction(()=>document.querySelector('[data-logo-companion]')?.dataset.logoSection==='hero')
-  const initial=await solid.evaluate(n=>({width:n.getBoundingClientRect().width,pose:getComputedStyle(n).transform}))
-  assert(initial.width>Math.min(width*.48,342),'logo must be the large hero centerpiece')
-  if(reducedMotion==='no-preference')assert.match(initial.pose,/matrix3d/)
-  else assert.equal(initial.pose,'none')
-  assert.equal(await logo.evaluate(n=>getComputedStyle(n).pointerEvents),'none')
-  assert(await p.locator('#hero').evaluate(hero=>{
-    const logoLayer=Number(getComputedStyle(hero.querySelector('[data-logo-solid]').parentElement).zIndex);
-    return [...hero.querySelectorAll('h1 b')].every(line=>Number(getComputedStyle(line).zIndex)>logoLayer);
-  }),'the traveling logo must not cover either line of the name')
+  assert(await logo.evaluate(async img=>{await img.decode();return img.naturalWidth===460 && img.clientWidth===36}))
+  assert.equal(await p.locator('#brand-home img').count(),1)
+  assert.equal(await p.locator('[data-logo-companion]').count(),0)
+  assert(await logo.evaluate(n=>getComputedStyle(n).transform==='none'))
+  const rhythm=await p.evaluate(()=>{
+    const all=[...document.querySelectorAll('[data-original-project]')]
+    return {first:all[0].getBoundingClientRect().top/innerHeight,
+      added:all.reduce((sum,e)=>sum+e.clientHeight-e.firstElementChild.clientHeight,0)/innerHeight,
+      flagship:all.filter(e=>e.hasAttribute('data-flagship')).map(e=>e.dataset.originalProject),
+      order:[...document.querySelectorAll('#work,#notes,#hstack')].map(e=>e.id)}
+  })
+  assert.deepEqual(rhythm.flagship,['kitty'])
+  assert.deepEqual(rhythm.order,['work','notes','hstack'])
+  assert(rhythm.first<1.55,'first original project should arrive within the second viewport')
+  assert(rhythm.added<2.05,'only Kitty may reserve a pinned scroll sequence')
+  console.log(name+' pacing', JSON.stringify(rhythm))
   await shot('restored-hero')
   const reservedTracks=await p.locator('[data-original-project]').evaluateAll(nodes=>nodes.map(n=>n.clientHeight))
   // Jump over previews before their underlying documents have loaded.
@@ -60,12 +62,12 @@ async function check(browser,name,width,height,reducedMotion){
   }))
   await p.mouse.wheel(0,-1) // Hand scroll back to the visitor before seeking chapters.
   const hstack=p.locator('#hstack')
-  await hstack.getByRole('heading',{name:'HSTACK.',exact:true}).waitFor()
+  await p.locator('#navigation').getByRole('link',{name:'HSTACK',exact:true}).press('Enter')
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'hstack')
+  await hstack.getByRole('heading',{name:'Why I built HSTACK',exact:true}).waitFor()
   assert.equal(await hstack.getByRole('link',{name:/See HSTACK on GitHub/}).getAttribute('href'),'https://github.com/EnzoVezzaro/hstack')
-  await hstack.getByRole('button',{name:'Verify',exact:true}).press('Enter')
-  assert.equal(await hstack.getByRole('button',{name:'Verify',exact:true}).getAttribute('aria-pressed'),'true')
-  await hstack.getByText('Show the fix working in a browser.',{exact:true}).waitFor()
-  if(name!=='reduced')await shot('hstack-feature')
+  assert.match(await hstack.getByRole('link',{name:/one routing change/i}).getAttribute('href'),/commit\/02ea8fe/)
+  if(name!=='reduced')await shot('hstack-story')
 
   const field=p.locator('[data-original-crew]')
   const walkers=field.locator('[data-original-agent]')
@@ -80,7 +82,7 @@ async function check(browser,name,width,height,reducedMotion){
     const scene=p.locator('#project-'+slug)
     const position=offset=>scene.evaluate((n,y)=>scrollTo({top:scrollY+n.getBoundingClientRect().top+y,behavior:'instant'}),offset)
     await position(0)
-    await p.waitForFunction(k=>Number(document.getElementById('project-'+k)?.dataset.originalParts)>=3,slug)
+    await p.waitForFunction(k=>Number(document.getElementById('project-'+k)?.dataset.previewDistance)>0,slug)
     const details=await scene.evaluate(n=>{
       const f=n.querySelector('iframe'),d=f.contentDocument
       return {h:f.clientHeight,sourceHeight:d.documentElement.scrollHeight,
@@ -96,7 +98,8 @@ async function check(browser,name,width,height,reducedMotion){
     assert.equal(details.bad,0)
     assert.deepEqual(details.external,[])
     assert(details.sourceHeight>details.h*2)
-    assert(details.h<height && details.h>height-124,'the preview and the navigation occupy separate rows')
+    assert(details.h<height && details.h>(slug==='kitty'?height-124:height*.45),'the original has a usable viewport above its navigation')
+    if(slug!=='kitty')assert.notEqual(await scene.evaluate(n=>getComputedStyle(n.firstElementChild).position),'sticky')
     const geometry=await scene.evaluate(n=>{
       const f=n.querySelector('iframe').getBoundingClientRect(), rail=n.querySelector('nav').parentElement.getBoundingClientRect()
       return { separate:f.bottom<=rail.top+1, targets:[...n.querySelectorAll('nav a,nav button')].filter(x=>getComputedStyle(x).display!=='none').map(x=>[x.offsetWidth,x.offsetHeight]) }
@@ -118,14 +121,10 @@ async function check(browser,name,width,height,reducedMotion){
       return lines.length>0 && lines.every(line=>Number(d.defaultView.getComputedStyle(line).opacity)>.99)
     }),'the original AI Garage statement must render, not just exist in the DOM')
 
-    if(reducedMotion==='no-preference'){
+    if(slug==='kitty' && reducedMotion==='no-preference'){
       await position(details.h*.70)
       await p.waitForFunction(k=>document.getElementById('project-'+k).dataset.phase==='build',slug)
       await assertSameVisibleCrew()
-      await p.waitForFunction(id=>document.querySelector('[data-logo-companion]')?.dataset.logoSection===id,slug)
-      assert(await solid.evaluate(n=>n.isConnected && n.getBoundingClientRect().width>0))
-      await p.waitForFunction(w=>document.querySelector('[data-logo-solid]').getBoundingClientRect().width<w*.65,initial.width)
-      if(slug==='proagents')assert.equal(await scene.evaluate(n=>n.querySelector('iframe').contentDocument.querySelector('.pa-hero__lede').dataset.evPart),'caption','ProAgents prose should be typed, never dragged as artwork')
       const mid=await scene.evaluate(n=>[...n.querySelector('iframe').contentDocument.querySelectorAll('[data-ev-part]')].map(x=>Number(x.style.getPropertyValue('--ev-step'))))
       assert(mid.some(x=>x<.95))
       if(slug==='kitty'){
@@ -203,9 +202,7 @@ async function check(browser,name,width,height,reducedMotion){
   await footer.getByRole('heading',{name:"Let's Build together",exact:true}).waitFor()
   assert.equal(await footer.locator('a').first().getAttribute('href'),'mailto:enzo-vezzaro@live.it')
   assert.equal(await footer.locator('[data-footer-agent]').count(),10)
-  if(reducedMotion==='no-preference')await p.waitForFunction(()=>document.querySelector('[data-logo-companion]')?.dataset.logoSection==='contact')
-  else assert.equal(await logo.getAttribute('data-logo-ready'),null)
-  assert(await solid.evaluate(n=>n.isConnected))
+  assert.equal(await logo.count(),1)
   await shot('restored-footer')
   await button('Back to classic').click()
   assert.deepEqual(await p.locator('h1').allTextContents(),original)
@@ -216,7 +213,7 @@ async function check(browser,name,width,height,reducedMotion){
 ;(async()=>{
   const b=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXECUTABLE||undefined,args:['--no-sandbox']})
   try{
-    for(const row of [['desktop',1440,900,'no-preference'],['phone',390,844,'no-preference'],['reduced',390,844,'reduce']])await check(b,...row)
+    for(const row of [['desktop',1440,900,'no-preference'],['phone',390,844,'no-preference'],['reduced',390,844,'reduce'],['small',320,740,'no-preference']])await check(b,...row)
     const p=await b.newPage()
     for(const route of ['/llms.txt','/projects','/articles'])assert((await p.request.get(base+route)).ok())
     console.log('Existing routes PASS')

@@ -1,17 +1,10 @@
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import OriginalProjects from './original-projects'
-import LogoCompanion from './logo-companion'
 import HstackFeature from './hstack-feature'
 import { ClosingScene } from './project-reel'
 import { crew } from './crew'
 import s from '../../styles/Portfolio2027.module.css'
-
-function Mark() {
-  return <svg width="53" height="30" viewBox="0 0 53 30" aria-hidden="true" fill="currentColor">
-    <path d="M0 3h21v5H0zm0 9h17v5H0zm0 9h21v5H0zM23 3h6l8 17L45 3h6L40 27h-6Z"/>
-  </svg>
-}
 
 function Index() {
   return <>
@@ -22,6 +15,7 @@ function Index() {
         <p>I got into programming through my wife’s coursework. I didn’t expect it to become my job. I just liked that something I typed could turn into something another person could use.</p>
         <p>Now I build coding agents and tools that coordinate them. I use AI in my own work. It can write a patch in seconds, but someone still has to ask if it solves the right problem and take responsibility when it breaks.</p>
         <p>I’m Italian and Dominican. I want a developer back home in the Dominican Republic to be able to use these tools without a big company’s budget. That’s one reason I put my work out in the open.</p>
+        <HstackFeature />
         <nav className={s.storyLinks} aria-label="More about Enzo’s work">
           <a href="https://github.com/EnzoVezzaro/EnzoVezzaro/blob/main/MANIFIESTO.md">Read my manifesto <span lang="es">(en español)</span> ↗</a>
           <a href="https://github.com/EnzoVezzaro">GitHub ↗</a>
@@ -59,7 +53,10 @@ export default function Edition({ step, replay, reset }) {
   return <div ref={root} className={s.night} inert={step < 10 ? '' : undefined}>
     <div className={s.wrap}>
       <header id="navigation" className={s.top}>
-        <a href="#hero" aria-label="Enzo Vezzaro"><Mark /></a><small className={s.siteIdent}><i /> New York City <span>/</span> 2027</small>
+        <a id="brand-home" className={s.brand} href="#hero" aria-label="Enzo Vezzaro, back to top">
+          {/* eslint-disable-next-line @next/next/no-img-element -- Exact original artwork. */}
+          <img src="/img/night-build/enzo-companion.png" alt="" width="36" height="36" />
+        </a><small className={s.siteIdent}><i /> New York City <span>/</span> 2027</small>
         <nav aria-label="Portfolio">
           <a id="index-link" href="#work">Work</a>
           {step >= 8 && <a href="#hstack">HSTACK</a>}
@@ -72,7 +69,6 @@ export default function Edition({ step, replay, reset }) {
           <aside className={s.heroSide} aria-label="About Enzo">
             <small className={s.subtitle}>Software engineer <span>/</span> New York</small>
             <div id="intro" className={s.signal}>
-
               {step >= 4 && <p>I’ve been building software for over a decade. Apparently, I’m supposed to be obsolete by now. Instead, I’m building the AI tools that were supposed to replace me.</p>}
             </div>
             <div className={s.signalTrack} aria-hidden="true"><i /><i /><i /></div>
@@ -82,7 +78,6 @@ export default function Edition({ step, replay, reset }) {
             {step >= 5 && <><a href="#work">Explore work <span>↓</span></a><a href="#notes">Why I build <span>↘</span></a></>}
           </div>
         </div>
-        <LogoCompanion step={step} />
         <div className={s.platform} aria-hidden="true"><i /> <span>Portfolio / 2027</span></div>
       </section>
       <div id="edition-tools" className={s.rail}>
@@ -92,7 +87,6 @@ export default function Edition({ step, replay, reset }) {
       </div>
     </div>
     {step >= 8 && <>
-      <HstackFeature />
       <OriginalProjects />
       <div className={s.wrap + ' ' + s.storyWrap}><Index /></div>
       <ClosingScene />

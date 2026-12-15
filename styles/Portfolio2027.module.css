@@ -145,7 +145,7 @@
 .hero {
   --hero-rule:1px solid var(--line);
   display:grid; grid-template-columns:minmax(216px,24%) minmax(0,1fr);
-  grid-template-rows:minmax(490px,calc(100svh - 220px)) auto;
+  grid-template-rows:minmax(380px,calc(78svh - 180px)) auto;
   position:relative;
 }
 .copy { display:contents; }
@@ -231,15 +231,15 @@
   .top svg { width:33px; }
   .top small { font-size:8px; letter-spacing:.08em; gap:5px; }
   .top sup { display:none; }
-  .hero { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto auto; }
-  .copy h1 { grid-column:1; grid-row:1; margin:48px 0 0; padding:0; font-size:min(16.5vw,116px); }
+  .hero { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto; }
+  .copy h1 { grid-column:1; grid-row:1; margin:40px 0 0; padding:0; font-size:min(16.5vw,116px); }
   .copy h1 b:last-child { margin-top:.08em; }
-  .heroSide { grid-column:1; grid-row:3; border:0; padding:14px 0; gap:12px; }
+  .heroSide { grid-column:1; grid-row:2; border:0; padding:16px 0; gap:12px; }
   .signal { min-height:0; padding:12px 14px; }
   .signal p { max-width:48ch; font-size:15px; }
   .signalTrack { display:none; }
   .platform { top:14px; left:auto; right:0; }
-  .actions { grid-column:1; grid-row:4; padding:10px 0; min-height:64px; }
+  .actions { grid-column:1; grid-row:3; padding:8px 0; min-height:64px; }
   .actions a { font-size:13px; }
   .rail { min-height:53px; justify-content:space-between; gap:10px; }
   .rail small { display:none; }
@@ -266,3 +266,7 @@
   .top nav { gap:10px; }
   .top nav a { font-size:12px; }
 }
+
+.top .brand { display:inline-grid; place-items:center; min-width:44px; min-height:44px; flex:none; }
+.brand img { display:block; width:36px; height:36px; object-fit:contain; }
+@media (max-width:360px) { .top { gap:6px; } .top nav { gap:8px; } }

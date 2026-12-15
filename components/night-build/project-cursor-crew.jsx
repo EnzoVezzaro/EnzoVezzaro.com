@@ -33,7 +33,7 @@ export default function ProjectCursorCrew({ deck }) {
   useEffect(()=>{
     const root=deck.current, layer=field.current
     if (!root||!layer) return
-    const chapters=[...root.querySelectorAll('[data-original-project]')]
+    const chapters=[...root.querySelectorAll('[data-flagship]')]
     const media=matchMedia('(prefers-reduced-motion: reduce)')
     const svg=layer.querySelector('svg')
     const walkers=[...layer.querySelectorAll('[data-original-agent]')].map((el,i)=>{

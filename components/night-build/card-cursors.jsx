@@ -4,6 +4,7 @@
 // serves every visible project preview; an arrow fades out over the dark
 // ground between chapters.
 import { useEffect, useRef, useState } from 'react'
+import { stages } from './stage-registry'
 import s from '../../styles/CardCursors.module.css'
 
 const ARROW = 'M4 2 L4 20 L9 15 L12.5 23 L15.5 21.5 L12 14 L19 14 Z'
@@ -106,6 +107,26 @@ function CursorStage() {
       return list[Math.floor(Math.random() * list.length)] ?? null
     }
 
+    const activePoses = zones => {
+      const out = []
+      for (const zone of zones) {
+        const chapter = zone.closest('[data-original-project]')
+        const frame = zone.querySelector('iframe')
+        const pose = chapter ? stages.get(chapter)?.pose : null
+        if (!pose?.roles || !frame) continue
+        const fr = frame.getBoundingClientRect()
+        for (const role of pose.roles) {
+          if (!role?.active) continue
+          const x = fr.left + role.x
+          const y = fr.top + role.y
+          if (x > 24 && x < window.innerWidth - 24 && y > 24 && y < window.innerHeight - 24) {
+            out.push({ x, y, zone, fr })
+          }
+        }
+      }
+      return out
+    }
+
     const walkers = marks.map((el, i) => {
       const home = zonesAtStart[i % zonesAtStart.length]
       const r = home.getBoundingClientRect()
@@ -135,9 +156,10 @@ function CursorStage() {
       const currentZones = Array.from(document.querySelectorAll(ZONES))
       const onScreen = visibleZones(currentZones)
       const pool = onScreen.length ? targetsIn(onScreen) : []
+      const poses = onScreen.length ? activePoses(onScreen) : []
       const used = new Set(walkers.map(w => w.target).filter(Boolean))
 
-      for (const walker of walkers) {
+      walkers.forEach((walker, idx) => {
         if (walker.home?.isConnected) {
           const hr = walker.home.getBoundingClientRect()
           if (walker.opacity > 0.02) {
@@ -148,42 +170,52 @@ function CursorStage() {
           walker.homeTop = hr.top
         }
 
-        if (walker.target && !targetVisible(walker.target, onScreen)) {
-          used.delete(walker.target)
-          walker.target = null
-          walker.until = 0
-        }
-        if (onScreen.length && (!walker.target || now >= walker.until)) {
-          if (pool.length) {
-            const next = pickTarget(pool, walker.target, used)
-            if (next) {
-              used.delete(walker.target)
-              used.add(next)
-              walker.target = next
-              walker.home = zoneOf(next) ?? walker.home
+        const activePose = poses[idx] ?? null
+        let desiredX
+        let desiredY
+        if (activePose) {
+          walker.home = activePose.zone
+          const hr = walker.home.getBoundingClientRect()
+          walker.homeLeft = hr.left
+          walker.homeTop = hr.top
+          desiredX = activePose.x
+          desiredY = activePose.y
+        } else {
+          if (walker.target && !targetVisible(walker.target, onScreen)) {
+            used.delete(walker.target)
+            walker.target = null
+            walker.until = 0
+          }
+          if (onScreen.length && (!walker.target || now >= walker.until)) {
+            if (pool.length) {
+              const next = pickTarget(pool, walker.target, used)
+              if (next) {
+                used.delete(walker.target)
+                used.add(next)
+                walker.target = next
+                walker.home = zoneOf(next) ?? walker.home
+                const hr = walker.home.getBoundingClientRect()
+                walker.homeLeft = hr.left
+                walker.homeTop = hr.top
+                walker.until = now + 1800 + Math.random() * 1400
+              }
+            } else if (!onScreen.includes(walker.home)) {
+              walker.home = onScreen[Math.floor(Math.random() * onScreen.length)]
               const hr = walker.home.getBoundingClientRect()
               walker.homeLeft = hr.left
               walker.homeTop = hr.top
-              walker.until = now + 1800 + Math.random() * 1400
             }
-          } else if (!onScreen.includes(walker.home)) {
-            walker.home = onScreen[Math.floor(Math.random() * onScreen.length)]
-            const hr = walker.home.getBoundingClientRect()
-            walker.homeLeft = hr.left
-            walker.homeTop = hr.top
           }
-        }
 
-        let desiredX
-        let desiredY
-        if (walker.target) {
-          const point = center(walker.target)
-          desiredX = point.x + Math.sin(now / 1100 + walker.phase) * 5
-          desiredY = point.y + Math.cos(now / 1300 + walker.phase) * 4
-        } else {
-          const r = walker.home.getBoundingClientRect()
-          desiredX = r.left + r.width * 0.5 + Math.sin(now / 900 + walker.phase) * Math.min(80, r.width * 0.18)
-          desiredY = r.top + r.height * 0.6 + Math.cos(now / 1100 + walker.phase) * Math.min(60, r.height * 0.18)
+          if (walker.target) {
+            const point = center(walker.target)
+            desiredX = point.x + Math.sin(now / 1100 + walker.phase) * 5
+            desiredY = point.y + Math.cos(now / 1300 + walker.phase) * 4
+          } else {
+            const r = walker.home.getBoundingClientRect()
+            desiredX = r.left + r.width * 0.5 + Math.sin(now / 900 + walker.phase) * Math.min(80, r.width * 0.18)
+            desiredY = r.top + r.height * 0.6 + Math.cos(now / 1100 + walker.phase) * Math.min(60, r.height * 0.18)
+          }
         }
 
         const x = clamp(desiredX, 24, Math.max(24, window.innerWidth - 24))
@@ -195,8 +227,9 @@ function CursorStage() {
           walker.vx = 0
           walker.vy = 0
         } else {
-          ;[walker.x, walker.vx] = spring(walker.x, walker.vx, x, 4.6, dt)
-          ;[walker.y, walker.vy] = spring(walker.y, walker.vy, y, 4.6, dt)
+          const omega = activePose ? 9.5 : 4.6
+          ;[walker.x, walker.vx] = spring(walker.x, walker.vx, x, omega, dt)
+          ;[walker.y, walker.vy] = spring(walker.y, walker.vy, y, omega, dt)
         }
 
         let inside = null
@@ -211,7 +244,7 @@ function CursorStage() {
 
         walker.el.style.transform = `translate3d(${walker.x.toFixed(2)}px, ${walker.y.toFixed(2)}px, 0)`
         walker.el.style.opacity = walker.opacity.toFixed(3)
-      }
+      })
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)

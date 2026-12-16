@@ -364,7 +364,8 @@ export function attachStage({ id, total, frame }) {
 
   function draw(rect = total.getBoundingClientRect()) {
     if (!metrics || !media.matches) return
-    const offset = clamp(-rect.top, 0, metrics.build + metrics.tour + metrics.hold)
+    const enterLead = metrics.build * 0.05
+    const offset = clamp(enterLead - rect.top, 0, metrics.build + metrics.tour + metrics.hold)
     if (lastOffset === offset) return
     lastOffset = offset
     const { build, tour, travel, view } = metrics

@@ -13,6 +13,14 @@ const TARGETS = '[data-ev-part],[data-ev-work="built"]'
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 const damp = (current, target, lambda, dt) =>
   current + (target - current) * (1 - Math.exp(-lambda * dt))
+// Critically damped spring: smooth ease-in and ease-out, zero overshoot,
+// frame-rate independent, and no speed discontinuity across distances.
+const spring = (pos, vel, target, omega, dt) => {
+  const exp = Math.exp(-omega * dt)
+  const dx = pos - target
+  const temp = (vel + omega * dx) * dt
+  return [target + (dx + temp) * exp, (vel - omega * temp) * exp]
+}
 const canPlay = () =>
   !window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.innerWidth >= 720
 
@@ -51,6 +59,20 @@ function CursorStage() {
       const f = frame?.getBoundingClientRect()
       return { x: (f?.left ?? 0) + r.left + r.width / 2, y: (f?.top ?? 0) + r.top + r.height / 2 }
     }
+    const targetVisible = (el, onScreen) => {
+      if (!el?.isConnected) return false
+      const zone = zoneOf(el)
+      if (!zone || !onScreen.includes(zone)) return false
+      const frame = el.ownerDocument?.defaultView?.frameElement
+      const fr = frame?.getBoundingClientRect()
+      if (!fr) return false
+      const r = el.getBoundingClientRect()
+      if (r.width < 2 || r.height < 2) return false
+      if (r.bottom <= 8 || r.top >= fr.height - 8 || r.right <= 8 || r.left >= fr.width - 8) return false
+      const cx = fr.left + r.left + r.width / 2
+      const cy = fr.top + r.top + r.height / 2
+      return cx > 24 && cx < window.innerWidth - 24 && cy > 24 && cy < window.innerHeight - 24
+    }
     // Work inside a container the visitor can see. When the next preview comes
     // into view the same cursors retarget there, crossing the dark gap on the way.
     const visibleZones = zones => zones.filter(zone => {
@@ -67,43 +89,88 @@ function CursorStage() {
         for (const el of doc.querySelectorAll(TARGETS)) {
           const r = el.getBoundingClientRect()
           if (r.width < 2 || r.height < 2) continue
-          if (r.bottom <= 0 || r.top >= fr.height || r.right <= 0 || r.left >= fr.width) continue
-          pool.push(el)
+          if (r.bottom <= 8 || r.top >= fr.height - 8 || r.right <= 8 || r.left >= fr.width - 8) continue
+          const cx = fr.left + r.left + r.width / 2
+          const cy = fr.top + r.top + r.height / 2
+          if (cx > 24 && cx < window.innerWidth - 24 && cy > 24 && cy < window.innerHeight - 24) {
+            pool.push(el)
+          }
         }
       }
       return pool
+    }
+    const pickTarget = (pool, current, used) => {
+      const fresh = pool.filter(el => el !== current && !used.has(el))
+      const candidates = fresh.length ? fresh : pool.filter(el => el !== current)
+      const list = candidates.length ? candidates : pool
+      return list[Math.floor(Math.random() * list.length)] ?? null
     }
 
     const walkers = marks.map((el, i) => {
       const home = zonesAtStart[i % zonesAtStart.length]
       const r = home.getBoundingClientRect()
-      return { el, x: r.left + r.width / 2, y: r.top + r.height / 2, opacity: 0, target: null, home, until: 0, phase: i * 1.7 }
+      return {
+        el,
+        x: r.left + r.width / 2,
+        y: r.top + r.height / 2,
+        vx: 0,
+        vy: 0,
+        opacity: 0,
+        target: null,
+        home,
+        homeTop: r.top,
+        homeLeft: r.left,
+        until: 0,
+        phase: i * 1.7,
+      }
     })
 
     let raf = 0
     let last = performance.now()
     const frame = now => {
       raf = requestAnimationFrame(frame)
-      const dt = Math.min(0.05, (now - last) / 1000)
+      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000))
       last = now
 
       const currentZones = Array.from(document.querySelectorAll(ZONES))
       const onScreen = visibleZones(currentZones)
       const pool = onScreen.length ? targetsIn(onScreen) : []
+      const used = new Set(walkers.map(w => w.target).filter(Boolean))
 
       for (const walker of walkers) {
-        // A target that has scrolled away gives way to one in the current zone.
-        if (walker.target && !onScreen.includes(zoneOf(walker.target) ?? walker.home)) {
-          walker.target = null
-          walker.until = now
+        if (walker.home?.isConnected) {
+          const hr = walker.home.getBoundingClientRect()
+          if (walker.opacity > 0.02) {
+            walker.x += hr.left - walker.homeLeft
+            walker.y += hr.top - walker.homeTop
+          }
+          walker.homeLeft = hr.left
+          walker.homeTop = hr.top
         }
-        if (!walker.target && now >= walker.until && onScreen.length) {
+
+        if (walker.target && !targetVisible(walker.target, onScreen)) {
+          used.delete(walker.target)
+          walker.target = null
+          walker.until = 0
+        }
+        if (onScreen.length && (!walker.target || now >= walker.until)) {
           if (pool.length) {
-            walker.target = pool[Math.floor(Math.random() * pool.length)]
-            walker.home = zoneOf(walker.target) ?? walker.home
-            walker.until = now + 1400 + Math.random() * 900
+            const next = pickTarget(pool, walker.target, used)
+            if (next) {
+              used.delete(walker.target)
+              used.add(next)
+              walker.target = next
+              walker.home = zoneOf(next) ?? walker.home
+              const hr = walker.home.getBoundingClientRect()
+              walker.homeLeft = hr.left
+              walker.homeTop = hr.top
+              walker.until = now + 1800 + Math.random() * 1400
+            }
           } else if (!onScreen.includes(walker.home)) {
             walker.home = onScreen[Math.floor(Math.random() * onScreen.length)]
+            const hr = walker.home.getBoundingClientRect()
+            walker.homeLeft = hr.left
+            walker.homeTop = hr.top
           }
         }
 
@@ -111,12 +178,8 @@ function CursorStage() {
         let desiredY
         if (walker.target) {
           const point = center(walker.target)
-          desiredX = point.x
-          desiredY = point.y
-          if (now >= walker.until) {
-            walker.target = null
-            walker.until = now + 250 + Math.random() * 500
-          }
+          desiredX = point.x + Math.sin(now / 1100 + walker.phase) * 5
+          desiredY = point.y + Math.cos(now / 1300 + walker.phase) * 4
         } else {
           const r = walker.home.getBoundingClientRect()
           desiredX = r.left + r.width * 0.5 + Math.sin(now / 900 + walker.phase) * Math.min(80, r.width * 0.18)
@@ -125,9 +188,16 @@ function CursorStage() {
 
         const x = clamp(desiredX, 24, Math.max(24, window.innerWidth - 24))
         const y = clamp(desiredY, 24, Math.max(24, window.innerHeight - 24))
-        const ease = Math.hypot(x - walker.x, y - walker.y) > 400 ? 0.18 : 0.08
-        walker.x += (x - walker.x) * ease
-        walker.y += (y - walker.y) * ease
+
+        if (walker.opacity < 0.02 && onScreen.length) {
+          walker.x = x
+          walker.y = y
+          walker.vx = 0
+          walker.vy = 0
+        } else {
+          ;[walker.x, walker.vx] = spring(walker.x, walker.vx, x, 4.6, dt)
+          ;[walker.y, walker.vy] = spring(walker.y, walker.vy, y, 4.6, dt)
+        }
 
         let inside = null
         for (const zone of currentZones) {
@@ -139,7 +209,7 @@ function CursorStage() {
         }
         walker.opacity = damp(walker.opacity, inside ? 1 : 0, 9, dt)
 
-        walker.el.style.transform = `translate3d(${walker.x}px, ${walker.y}px, 0)`
+        walker.el.style.transform = `translate3d(${walker.x.toFixed(2)}px, ${walker.y.toFixed(2)}px, 0)`
         walker.el.style.opacity = walker.opacity.toFixed(3)
       }
     }

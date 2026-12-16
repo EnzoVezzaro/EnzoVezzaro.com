@@ -256,7 +256,6 @@ export function attachStage({ id, total, frame }) {
   const win = frame.contentWindow
   const scene = frame.parentElement
   const media = matchMedia('(prefers-reduced-motion: no-preference)')
-  const animated = () => total.hasAttribute('data-flagship') && media.matches
   const sheet = doc.createElement('style')
   sheet.textContent = childCSS + (id === 'proagents' ? `
 /* Real frames of the source canvas. The inert preview does not run its renderer. */
@@ -329,10 +328,6 @@ export function attachStage({ id, total, frame }) {
     const h = frame.clientHeight
     const view = { w: win.innerWidth, h: win.innerHeight }
     const scrollY = win.scrollY
-    const documentHeight = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight)
-    const { selected, travel } = previewCut(doc, id, scrollY, h, Math.max(0, documentHeight - h))
-    total.dataset.previewDistance = Math.round(travel)
-    if (!animated()) { restoreAll(); return }
     restoreAll()
     doc.documentElement.setAttribute('data-ev-measure', '')
     parts = selectParts(doc, id, scrollY, view.h).map(p => {
@@ -344,6 +339,8 @@ export function attachStage({ id, total, frame }) {
     captions.forEach((p, i) => { p.sub = [i, captions.length] })
     const title = parts.find(p => p.role === 'title')
     anchor = title ? [title.slot.x + 6, title.slot.y + title.slot.h + 8] : null
+    const documentHeight = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight)
+    const { selected, travel } = previewCut(doc, id, scrollY, h, Math.max(0, documentHeight - h))
     const conflicts = (a, b) => nests(a.node, b.node)
     walk = scheduleWalk(walkCandidates(doc, parts, scrollY, view, selected), view.h, travel, conflicts)
       .map(w => {
@@ -356,25 +353,29 @@ export function attachStage({ id, total, frame }) {
     // The chapter reserves its whole track in CSS before the iframe loads.
     const track = Math.max(1, total.clientHeight - scene.clientHeight)
     metrics = { travel, build: track * .54, tour: track * .37, hold: track * .09, view }
+    total.dataset.previewDistance = Math.round(travel)
     total.dataset.buildDistance = Math.round(metrics.build)
     total.dataset.tourDistance = Math.round(metrics.tour)
+    if (!media.matches) { restoreAll(); return }
     previous = -1
     lastOffset = null
     draw()
   }
 
   function draw(rect = total.getBoundingClientRect()) {
-    if (!metrics || !animated()) return
+    if (!metrics || !media.matches) return
     const offset = clamp(-rect.top, 0, metrics.build + metrics.tour + metrics.hold)
     if (lastOffset === offset) return
     lastOffset = offset
     const { build, tour, travel, view } = metrics
     const p = clamp(offset / build)
     const browse = clamp((offset - build) / tour)
-    const advance = progress(offset, build + Math.min(scene.clientHeight * .10, tour * .14), build + tour)
+    const advance = progress(offset, build + scene.clientHeight * .22, build + tour)
+    // Cover repository file listings briskly, then slow at the authored README.
+    const sweep = id === 'quisqueya' ? 1 - (1 - advance) ** 2 : advance
     // Ease into and out of the original page without delaying the native scroll.
     const easeEnds = x => x < .10 ? x * x / .18 : x > .90 ? 1 - (1 - x) ** 2 / .18 : (x - .05) / .90
-    const amount = Math.round(easeEnds(advance) * travel)
+    const amount = Math.round(easeEnds(sweep) * travel)
     const phase = p < 1 ? 'build' : browse < 1 ? 'walk' : 'done'
     if (total.dataset.phase !== phase) total.dataset.phase = phase
     if (amount !== previous) {
@@ -399,7 +400,8 @@ export function attachStage({ id, total, frame }) {
       run(item, item.role === 'caption' ? beatProgress('caption', p, item.sub) : beatProgress(item.role, p), {})
     }
     for (const item of walk) {
-      const u = progress(scrollY, item.start, item.end)
+      // The browser scrolls whole pixels, while the final edit can end at a fractional offset.
+      const u = phase === "done" ? 1 : progress(scrollY, item.start, item.end)
       run(item, u, { 'data-ev-work': u <= 0 ? 'queued' : u >= 1 ? 'built' : 'building' })
     }
     api.pose = {
@@ -416,9 +418,9 @@ export function attachStage({ id, total, frame }) {
   }
   function sync() {
     previous = -1
-    total.toggleAttribute('data-original-motion', animated())
-    doc.documentElement.toggleAttribute('data-ev-motion', animated())
-    if (!animated()) { win.scrollTo(0, 0); api.pose = null; metrics = null }
+    total.toggleAttribute('data-original-motion', media.matches)
+    doc.documentElement.toggleAttribute('data-ev-motion', media.matches)
+    if (!media.matches) { win.scrollTo(0, 0); api.pose = null }
     layout()
   }
   let pending = 0
@@ -427,11 +429,17 @@ export function attachStage({ id, total, frame }) {
   ro.observe(doc.body)
   let disposed = false
   doc.fonts?.ready.then(() => { if (!disposed) layout() })
+  // The previews build from the outer page's scroll, independent of any cursor overlay.
+  const onScroll = () => { if (media.matches) draw() }
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onScroll, { passive: true })
   sync()
   media.addEventListener('change', sync)
   return () => {
     disposed = true
     cancelAnimationFrame(pending)
+    window.removeEventListener('scroll', onScroll)
+    window.removeEventListener('resize', onScroll)
     ro.disconnect()
     media.removeEventListener('change', sync)
     stages.delete(total)

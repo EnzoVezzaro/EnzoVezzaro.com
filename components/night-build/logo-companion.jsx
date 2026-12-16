@@ -1,21 +1,29 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import s from '../../styles/LogoCompanion.module.css'
 
 const motif = '/img/night-build/enzo-companion.png'
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
 const mix = (a, b, t) => a + (b - a) * t
-// Forty-eight tangent faces form a real CSS 3D cylinder. Each face is lit
-// independently; the original illustration is used unmodified on either side.
-const segments = Array.from({ length:48 }, (_, i) => {
-  const a = i * 7.5
-  const diffuse = Math.max(0, Math.cos((a + 31) * Math.PI / 180))
-  const reflected = Math.max(0, Math.cos((a - 114) * Math.PI / 180)) ** 4
-  return { '--ev-facet-angle':a+'deg', '--ev-facet-light':(24 + diffuse*23 + reflected*12)+'%' }
-})
 const smooth = t => { const n=clamp(t,0,1); return n*n*(3-2*n) }
+const easeInOut = t => t<.5 ? 4*t*t*t : 1-(-2*t+2)**3/2
+// Seventy-two tangent faces form a real CSS 3D cylinder. Each face is lit
+// independently; the original illustration is used unmodified on either side.
+const FACETS = 72
+const THICKNESS = 22 // half the coin's edge, in 460px coin units
+const segments = Array.from({ length: FACETS }, (_, i) => {
+  const a = i * (360 / FACETS)
+  const rad = a * Math.PI / 180
+  const diffuse = Math.max(0, Math.cos(rad - (-38 * Math.PI / 180)))
+  const reflected = Math.max(0, Math.cos(rad - (118 * Math.PI / 180))) ** 6
+  const bounce = Math.max(0, Math.cos(rad - (64 * Math.PI / 180))) ** 3
+  return { '--ev-facet-angle': a + 'deg', '--ev-facet-light': (10 + diffuse ** 1.4 * 34 + bounce * 9 + reflected * 18) + '%' }
+})
 
+const LAUNCH_MS = 1450
+const FLIGHT_MS = 560
+const docks = '[data-logo-dock], [data-project-logo-dock]'
 const controls = 'a[href], button, summary, input, select, textarea, [role="button"]'
-const type = '#hero-title, #intro, #hstack [data-feature-copy], #hstack [data-feature-console], #work-title, #notes h2, #notes p, #contact h2, #contact [data-studio-target="IMAGE"]'
+const type = '#hero-title, #intro, #hstack h2, #hstack p, #hstack figure, #work-title, #work header p, #notes h2, #notes p, #contact h2, #contact [data-studio-target="IMAGE"]'
 
 function rect(el) {
   const r = el.getBoundingClientRect()
@@ -62,148 +70,215 @@ function obstacles(scope, width, height) {
   return {hard,soft}
 }
 
+// Chapters in reading order. Each one with a reserved dock is a station the
+// logo rides exactly; the rest (desktop hero exit, footer) use free placement.
 function findChapters(scope) {
   const items=[]
-  const hero=scope.querySelector('#hero')
-  if(hero) items.push({el:hero, name:'hero', x:.89,y:.72,size:.90,turn:-16})
-  const feature=scope.querySelector('#hstack')
-  if(feature) items.push({el:feature,name:'hstack',x:.94,y:.80,size:.82,turn:19})
-  const work=scope.querySelector('#work header')
-  if(work) items.push({el:work,name:'work',x:.85,y:.35,size:1,turn:25})
-  const works=[
-    [.91,.69,.79,-25], [.08,.65,.77,26], [.91,.65,.77,-26],
-    [.11,.33,.78,38], [.92,.42,.83,-30],
-  ]
-  ;[...scope.querySelectorAll('[data-original-project]')].forEach((el,i)=>{
-    const [x,y,size,turn]=works[i%works.length]
-    items.push({el,x,y,size,turn,name:el.dataset.originalProject})
-  })
-  for(const [id,x,y,size,turn] of [['notes',.82,.34,.92,20],['contact',.84,.31,1.08,-14]]) {
-    const el=scope.querySelector('#'+id)
-    if(el) items.push({el,x,y,size,turn,name:id})
-  }
+  const add=(el,name,x,y,size,turn)=>el&&items.push({el,name,x,y,size,turn,dock:el.querySelector(docks)})
+  add(scope.querySelector('#hero'),'hero',.89,.72,.90,-16)
+  add(scope.querySelector('#notes'),'notes',.82,.34,.92,20)
+  add(scope.querySelector('#hstack'),'hstack',.94,.80,.82,19)
+  add(scope.querySelector('#work header'),'work',.85,.35,1,25)
+  const turns=[-25,26,-26,38,-30]
+  ;[...scope.querySelectorAll('[data-original-project]')].forEach((el,i)=>add(el,el.dataset.originalProject,.91,.69,.79,turns[i%turns.length]))
+  add(scope.querySelector('#contact'),'contact',.84,.31,1.08,-14)
   return items
 }
 
-function preferred(chapters,width,height) {
-  const cue=height*.46
-  if (!chapters.length) return {x:.88,y:.25,size:.8,turn:-17}
-  const distances=chapters.map(chapter=>{
-    const r=rect(chapter.el)
-    const past=r.b<cue
-    const dist=past?cue-r.b:r.t>cue?r.t-cue:0
-    return {chapter,dist,r}
-  }).sort((a,b)=>a.dist-b.dist)
-  const {chapter,r}=distances[0]
-  const mobile=width<768
-  if (!mobile) return {...chapter, y:clamp(chapter.y-r.t/height*.12,.14,.87)}
-  const x=chapter.x<.2?.095:.91
-  const y=chapter.name==='contact'?.41:.68
-  return {...chapter,x,y,size:Math.min(chapter.size,.89)}
+// The station is the entered chapter (its dock, plate or top has come up from the
+// bottom edge) nearest the reading line. It works the same scrolling either way.
+function station(chapters, height, plate) {
+  const last=chapters[chapters.length-1]
+  if (last && (window.scrollY+height>=document.documentElement.scrollHeight-4 || rect(last.el).b<=height+4)) return last
+  const cue=height*.42
+  let pick=chapters[0], best=Infinity
+  for (const chapter of chapters) {
+    const docked=chapter.name==='hero' || chapter.dock
+    const r=rect(chapter.name==='hero' ? plate : chapter.dock ?? chapter.el)
+    const entry=docked ? r.t+r.h*.5 : r.t+48
+    if (entry>=height) continue
+    const distance=Math.abs(entry-cue)
+    if (distance<best) { best=distance; pick=chapter }
+  }
+  return pick
 }
+
+const visible = (p,w,h) => p && p.x+p.size*.5>0 && p.x-p.size*.5<w && p.y+p.size*.5>0 && p.y-p.size*.5<h
+const whole = (p,w,h) => p.x-p.size*.5>=-1 && p.x+p.size*.5<=w+1 && p.y-p.size*.5>=-1 && p.y+p.size*.5<=h+1
 
 export default function LogoCompanion({ step }) {
   const host=useRef(null)
   const medallion=useRef(null)
   const built=step>=6
 
+  // Before the first paint: with reduced motion the logo stays in the hero, so
+  // the header socket gives up its artwork immediately (never two marks at once).
+  useLayoutEffect(()=>{
+    if (!built) return
+    const origin=document.querySelector('[data-logo-origin]')
+    if (origin && matchMedia('(prefers-reduced-motion: reduce)').matches) origin.setAttribute('data-handed-off','')
+  },[built])
+
   useEffect(()=>{
     if (!built) return
     const root=host.current
     const coin=medallion.current
     const scope=root.closest('main') ?? root.parentElement
+    const origin=document.querySelector('[data-logo-origin]')
     const motion=window.matchMedia('(prefers-reduced-motion: no-preference)')
     let chapters=findChapters(scope)
-    let now=null, next=null, raf=0, lastTime=0, lastY=-1, dirty=true
-    let selected=''
-    let pitch=0, yaw=0
-    let lastObstacles=null
+    let now=null, raf=0, lastTime=0, dirty=true
+    let velocity=0, previousY=scrollY, pointerX=0, pointerY=0
+    let riding=null, aim=null, flight=null
+    let launch=motion.matches && origin ? { pending:true } : null
+
+    function target(chapter, ctx) {
+      const {width,height,mobile,boxes,diameter,y}=ctx
+      if (chapter.name==='hero') {
+        const a=rect(root)
+        const anchor={x:a.l+a.w*.5, y:a.t+a.h*.5, size:Math.min(a.w*.75,height*.57,462)}
+        if (mobile) return {kind:'dock', ...anchor}
+        // Desktop: shrink and slide right ahead of the descent, so the mark spends
+        // as little time as possible behind the name on its way out of the hero.
+        const free=position(width,height,chapter,boxes.hard,boxes.soft,diameter)
+        const p=smooth((y-Math.min(126,height*.16))/Math.max(215,height*.42))
+        const lead=smooth(Math.min(1,p*1.6))
+        return {kind:'drift', progress:p, x:mix(anchor.x,free.x,lead), y:mix(anchor.y,free.y,p), size:mix(anchor.size,free.size,lead)}
+      }
+      if (chapter.dock) {
+        const d=rect(chapter.dock)
+        return {kind:'dock', x:d.l+d.w*.5, y:d.t+d.h*.5, size:d.w}
+      }
+      const place=mobile
+        ? {...chapter, x:.91, y:chapter.name==='contact'?.41:.68, size:Math.min(chapter.size,.89)}
+        : {...chapter, y:clamp(chapter.y-rect(chapter.el).t/height*.12,.14,.87)}
+      return {kind:'drift', ...position(width,height,place,boxes.hard,boxes.soft,diameter)}
+    }
 
     function refresh() {
       const width=window.innerWidth, height=window.innerHeight
       const y=window.scrollY
-      let place=preferred(chapters,width,height)
-      if(!place.el){chapters=findChapters(scope);place=preferred(chapters,width,height)}
-      const step=lastY<0?0:y-lastY
-      lastY=y
-      const diameter=width<768?clamp(width*.131,38,66):clamp(width*.068,65,112)
-      const boxes=obstacles(scope,width,height)
-      const projectDock=place.el?.querySelector('[data-project-logo-dock]')
-      const r=projectDock&&rect(projectDock)
-      // The traveling mark docks in reserved chrome; it never covers the original page's copy or CTA.
-      const dock=r
-        ? {x:r.l+r.w*.5,y:clamp(r.t+r.h*.5,24,height-24),size:r.w}
-        : position(width,height,place,boxes.hard,boxes.soft,diameter)
-      const hero=smooth((y-Math.min(126,height*.16))/Math.max(215,height*.42))
-      let choice=dock
-      if(dock && place.name==='hero'){
-        const anchor=rect(root)
-        const size=Math.min(anchor.w*.75,height*.57,462)
-        choice={x:mix(anchor.l+anchor.w*.5,dock.x,hero),
-          y:mix(anchor.t+anchor.h*.5,dock.y,hero),
-          size:mix(size,dock.size,hero)}
-        if(hero>.13 && boxes.hard.some(r=>zone(choice.x,choice.y,choice.size*.47,r)>24)){
-          choice={...choice,y:mix(choice.y,dock.y,.8),size:Math.min(choice.size,dock.size*1.3)}
-          if(boxes.hard.some(r=>zone(choice.x,choice.y,choice.size*.47,r)>24)) choice=dock
-        }
+      if (chapters.some(c=>!c.el.isConnected) || !chapters.length) chapters=findChapters(scope)
+      const ctx={width,height,y,mobile:width<768,boxes:obstacles(scope,width,height),
+        diameter:width<768?clamp(width*.131,38,66):clamp(width*.068,65,112)}
+      const wanted=station(chapters,height,root)
+      const goal=target(wanted,ctx)
+      // Re-measurement replaces chapter records, but the station is the
+      // same DOM node. Never queue a stale return flight during launch.
+      if (!riding || wanted.el===riding.el || launch) riding=wanted
+      else if (goal.kind==='drift' || !visible(now,width,height) || whole(goal,width,height)) {
+        // Move on: drift targets are always on screen; a reserved dock is flown to
+        // only once it is fully visible, otherwise an off-screen mark simply waits there.
+        flight=now && visible(now,width,height) ? {from:{...now},t:0} : null
+        if(!flight) now=null
+        riding=wanted
       }
-      if(choice){
-        const abs=Math.sin(y*.0042)
-        pitch=clamp(step*.29,-10,13)
-        yaw=clamp(step*.52,-38,38)
-        const landed = place.name === 'contact'
-        next={...choice, scale:choice.size/460, rx:landed?0:8+abs*10,
-          ry:landed?360:360*hero+clamp(place.turn+abs*16,-39,45), rz:landed?0:abs*6-3}
-      }
-      lastObstacles=boxes
-      if(selected!==place.name){selected=place.name;root.dataset.logoSection=selected}
+      aim=riding===wanted?goal:target(riding,ctx)
+      if (root.dataset.logoSection!==riding.name) root.dataset.logoSection=riding.name
+    }
+
+    function point(event) {
+      if(event.pointerType!=='mouse')return
+      pointerX=event.clientX/innerWidth*2-1
+      pointerY=event.clientY/innerHeight*2-1
     }
 
     function paint(time) {
       raf=0
       if(!motion.matches)return
       if(dirty){refresh();dirty=false}
-      if(!next)return
-      const elapsed=lastTime?clamp(time-lastTime,5,35):16
+      if(!aim)return
+      const elapsed=lastTime?clamp(time-lastTime,0,35):0
       lastTime=time
-      if (!now) now={...next}
-      else {
-        const amount=1-Math.exp(-elapsed/90)
-        for(const key of ['x','y','size','scale','rz']) now[key]=mix(now[key],next[key],amount)
-        now.rx=mix(now.rx,next.rx+pitch,amount)
-        now.ry=mix(now.ry,next.ry+yaw,amount)
-        const settle=Math.exp(-elapsed/150)
-        pitch*=settle
-        yaw*=settle
-        // If a newly visible control has crossed our route, jump to a clear dock
-        // rather than pausing or letting the logo sit on top of it.
-        if(lastObstacles?.hard.some(r=>zone(now.x,now.y,now.size*.49,r)>24)){
-          now.x=next.x
-          now.y=next.y
-          now.scale=next.scale
-          now.size=next.size
+      const dt=elapsed/1000, seconds=time/1000
+      const damp=lambda=>1-Math.exp(-lambda*dt)
+      // Garage Companion's angular motion, in degrees for CSS 3D.
+      const progress=clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight),0,1)
+      const turn=progress*Math.PI*2, degrees=180/Math.PI
+      velocity=mix(velocity,dt?(scrollY-previousY)/dt:0,damp(6))
+      previousY=scrollY
+      aim.ry=degrees*(.72*Math.sin(turn)*(1-.25*progress)+.06*Math.sin(seconds*.6)+pointerX*.14)+(riding?.turn||0)
+      aim.rx=degrees*(-.14+.08*Math.sin(turn*2)+.03*Math.sin(seconds*.9)+pointerY*.08)
+      aim.rz=degrees*(clamp(-velocity*.00012,-.12,.12)+.02*Math.sin(seconds*.7))
+      // The face's highlight slides opposite the turn, so light reads as fixed
+      // in the room while the medallion rotates through it.
+      coin.style.setProperty('--ev-lx', (50 - clamp(aim.ry / 110, -1, 1) * 26).toFixed(1) + '%')
+      let moving=false, float=1
+      if (launch?.pending) {
+        const o=origin.getBoundingClientRect()
+        launch={t:0, from:{x:o.left+o.width*.5, y:o.top+o.height*.5, size:o.width}}
+        now={...launch.from, rx:0, ry:0, rz:0}
+        origin.setAttribute('data-handed-off','')
+      }
+      if (launch) {
+        // Leave the home link vertically before crossing under the nav.
+        // On narrow screens take the outside gutter past both name lines.
+        launch.t=Math.min(1,launch.t+elapsed/LAUNCH_MS)
+        const t=launch.t, f=launch.from, phone=innerWidth<768
+        const travel=smooth((t-.1)/.68), arrive=smooth((t-.52)/.48)
+        const leave=smooth(t/.21), small=phone?14:32
+        float=arrive
+        const edge=phone?10:f.x
+        const lane=phone?aim.y:Math.min(86,aim.y)
+        now={
+          x:mix(mix(f.x,edge,leave),aim.x,phone?arrive:travel),
+          y:mix(mix(f.y,lane,phone?travel:leave),aim.y,phone?0:arrive),
+          size:mix(mix(f.size,small,leave),aim.size,arrive),
+          rx:aim.rx*t, ry:aim.ry*t+36*Math.sin(Math.PI*t), rz:aim.rz*t
         }
+        root.dataset.logoMode='launch'
+        if (t<1) moving=true
+        else { launch=null; now.ry=aim.ry }
+      } else if (!now) {
+        now={...aim}
+      } else {
+        const amount=damp(9)
+        if (flight) {
+          flight.t=Math.min(1,flight.t+elapsed/FLIGHT_MS)
+          const t=flight.t, e=easeInOut(t)
+          for (const key of ['x','y','size']) now[key]=mix(flight.from[key],aim[key],e)
+          now.size*=1-.45*Math.sin(Math.PI*e)
+          root.dataset.logoMode='flight'
+          if (t<1) moving=true
+          else flight=null
+        } else if (aim.kind==='dock') {
+          // Docked: follow the reserved box exactly, so scrolling either way is deterministic.
+          now.x=aim.x; now.y=aim.y; now.size=aim.size
+          root.dataset.logoMode='dock'
+        } else {
+          for (const key of ['x','y','size']) now[key]=mix(now[key],aim[key],amount)
+          root.dataset.logoMode='drift'
+        }
+        now.rx=mix(now.rx,aim.rx,damp(5))
+        now.ry=mix(now.ry,aim.ry,damp(5))
+        now.rz=mix(now.rz,aim.rz,damp(4))
       }
       const px = n=>n.toFixed(2)+'px'
       const deg = n=>n.toFixed(2)+'deg'
       coin.style.setProperty('--ev-x',px(now.x))
-      coin.style.setProperty('--ev-y',px(now.y))
-      coin.style.setProperty('--ev-scale',now.scale.toFixed(3))
+      coin.style.setProperty('--ev-y',px(now.y+float*Math.sin(seconds*1.1)*now.size*.012))
+      coin.style.setProperty('--ev-scale',(now.size/460).toFixed(4))
       coin.style.setProperty('--ev-rx',deg(now.rx))
       coin.style.setProperty('--ev-ry',deg(now.ry))
       coin.style.setProperty('--ev-rz',deg(now.rz))
       root.setAttribute('data-logo-ready','')
-      if(Math.max(Math.abs(yaw),Math.abs(pitch),...['x','y','size','rx','ry','rz'].map(key=>Math.abs(now[key]-next[key])))>.09)raf=requestAnimationFrame(paint)
-      else lastTime=0
+      if(!moving && Math.hypot(now.x-aim.x,now.y-aim.y,now.size-aim.size)<.5)
+        root.dataset.logoMode=aim.kind==='dock'?'dock':'rest'
+      raf=requestAnimationFrame(paint)
     }
     function schedule(){
       dirty=true
       if(motion.matches&&!raf)raf=requestAnimationFrame(paint)
     }
     function sync(){
-      cancelAnimationFrame(raf);raf=0;now=null;lastY=-1;lastTime=0;pitch=0;yaw=0;selected=''
+      cancelAnimationFrame(raf);raf=0;now=null;lastTime=0;velocity=0;previousY=scrollY;riding=null;flight=null
+      if(launch && !launch.pending) launch=null
       if(motion.matches){chapters=findChapters(scope);schedule()}
-      else {root.removeAttribute('data-logo-ready');root.removeAttribute('data-logo-section')}
+      else {
+        launch=null
+        origin?.setAttribute('data-handed-off','')
+        root.removeAttribute('data-logo-ready');root.removeAttribute('data-logo-section');root.removeAttribute('data-logo-mode')
+      }
     }
     function mediaLoad(event){
       if(event.target?.tagName==='IFRAME') schedule()
@@ -212,6 +287,7 @@ export default function LogoCompanion({ step }) {
       chapters=findChapters(scope)
       schedule()
     })
+    window.addEventListener('pointermove',point)
     watch.observe(scope)
     sync()
     window.addEventListener('scroll',schedule,{passive:true})
@@ -219,6 +295,7 @@ export default function LogoCompanion({ step }) {
     scope.addEventListener('load',mediaLoad,true)
     motion.addEventListener('change',sync)
     return ()=>{
+      window.removeEventListener('pointermove',point)
       watch.disconnect()
       cancelAnimationFrame(raf)
       window.removeEventListener('scroll',schedule)
@@ -230,10 +307,10 @@ export default function LogoCompanion({ step }) {
 
   return <div id="plate" ref={host} className={s.plate} data-logo-companion="" data-depth={step>=7} aria-hidden="true">
     {built && <>
-      <div className={s.field} aria-hidden="true" />
-      <small className={s.index}>01 / The mark</small>
       <div ref={medallion} className={s.tracker}>
+        <i className={s.shadow} aria-hidden="true" />
         <div className={s.coin} data-logo-solid="">
+          <i className={s.ring} aria-hidden="true" />
           <div className={s.front}>
             {/* eslint-disable-next-line @next/next/no-img-element -- Preserve exact transparent artwork. */}
             <img src={motif} width="460" height="460" alt="" />

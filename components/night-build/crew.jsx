@@ -8,16 +8,16 @@ export const crew = [
   ['SCALE', 'Resizing the headline', 'main h1', '#c5abff', 12, 46],
   ['EDIT', 'Introducing the work', '#intro', '#fca9bd', 29, 69],
   ['LINK', 'Connecting the archive', '#links', '#90cfff', 4, 76],
-  ['FORM', 'Placing the original mark', '#brand-home', '#b3fb87', 70, 37],
-  ['LAYOUT', 'Setting the new hero', '#hero-title', '#83efff', 81, 56],
+  ['FORM', 'Placing my portrait', '#brand-home', '#b3fb87', 70, 37],
+  ['DEPTH', 'Folding the Garage ribbon', '#plate', '#83efff', 81, 56],
   ['CURATE', 'Indexing five projects', '#index-link', '#ffb392', 55, 16],
   ['RELAY', 'Opening contact', '#navigation', '#ff9ae1', 80, 8],
   ['VERIFY', 'Finishing the build', '#edition-tools', '#ecf8a1', 66, 76],
 ]
 
 function Pointer() {
-  return <svg aria-hidden="true" viewBox="0 0 22 25" fill="currentColor">
-    <path d="m2 2 18 13-9 .9L7 23Z" stroke="#04090c" strokeWidth="1.5" strokeLinejoin="round" />
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M4 2 L4 20 L9 15 L12.5 23 L15.5 21.5 L12 14 L19 14 Z" stroke="#0b0b0d" strokeWidth="1.2" strokeLinejoin="round" />
   </svg>
 }
 
@@ -35,14 +35,14 @@ export function Cursors({ step, skip, finish, cancel }) {
   useEffect(() => {
     const node = layer.current
     const target = document.querySelector(selector)
-    if (!target) return
+    if (!target) { node.style.setProperty('--box', '0'); return }
     function measure() {
       const r = target.getBoundingClientRect()
       const left = Math.max(7, r.left - 5)
       const top = Math.max(8, Math.min(innerHeight - 136, r.top - 5))
       const width = Math.max(24, Math.min(innerWidth - left - 7, r.width + 10))
       const height = Math.max(22, Math.min(innerHeight - top - 97, r.height + 10))
-      node.style.setProperty('--box', '1')
+      node.style.setProperty('--box', selector==='#plate' ? '0' : '1')
       node.style.setProperty('--left', left + 'px')
       node.style.setProperty('--top', top + 'px')
       node.style.setProperty('--width', width + 'px')

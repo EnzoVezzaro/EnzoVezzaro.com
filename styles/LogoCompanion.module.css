@@ -2,12 +2,9 @@
   --ev-base:460px;
   --ev-face:url('/img/night-build/enzo-companion.png');
   position:relative; grid-column:2; grid-row:1;
-  justify-self:end; align-self:center; width:min(49%,465px);
-  margin:-30% 4% 0 0; aspect-ratio:1; pointer-events:none;
+  justify-self:end; align-self:center; --box:min(28vw, max(248px, 42svh), 430px); width:var(--box);
+  margin:0 3% 0 0; top:calc(var(--box) * -.47); aspect-ratio:1; pointer-events:none;
 }
-.field { position:absolute; inset:13%; border:1px solid #3a3431; opacity:.82; }
-.field::after { content:''; position:absolute; width:9px; height:9px; bottom:-1px; right:-1px; border:solid var(--ice); border-width:0 1px 1px 0; }
-.plate small.index { position:absolute; inset:auto 13% 8% auto; color:#bbb1a6; font-size:9px; letter-spacing:.14em; }
 .tracker {
   --ev-diameter: 75%;
   position: absolute;
@@ -19,6 +16,10 @@
   perspective: 1100px;
   transform: translate(-50%, -50%);
 }
+/* With motion the mark is born on the header socket: nothing shows in the plate before that first frame. */
+@media (prefers-reduced-motion: no-preference) {
+  .plate:not([data-logo-ready]) .tracker { visibility:hidden; }
+}
 .plate[data-logo-ready] .tracker {
   --ev-diameter: var(--ev-base);
   position: fixed;
@@ -26,6 +27,16 @@
   left: 0;
   transform: translate3d(calc(var(--ev-x, 0px) - var(--ev-diameter) / 2), calc(var(--ev-y, 0px) - var(--ev-diameter) / 2), 0) scale(var(--ev-scale, 1));
   will-change: transform;
+}
+/* Warm bounce under the medallion: on a near-black page a cast shadow would be
+   invisible, so the lift is read as a soft pool of the artwork's own red. */
+.shadow {
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #d1402f4d, #8e1d1852 46%, #3f090700 74%);
+  filter: blur(16px);
+  transform: translateY(9%) scale(.94);
 }
 .coin {
   position: absolute;
@@ -36,15 +47,26 @@
   transform: rotateY(var(--ev-ry, -16deg)) rotateX(var(--ev-rx, 9deg)) rotateZ(var(--ev-rz, -3deg));
   will-change: transform;
 }
+/* The struck bevel: a warm metal lip between the artwork face and the machined edge. */
+.ring {
+  position: absolute;
+  inset: -1.4%;
+  border-radius: 50%;
+  background: conic-gradient(from 208deg,
+    #9b2a20 0deg, #e0664a 26deg, #ffd9c2 54deg, #f2805c 78deg,
+    #c23a2a 132deg, #6d1a16 196deg, #2f0a0a 242deg,
+    #8a241c 296deg, #d8573f 330deg, #9b2a20 360deg);
+  box-shadow: 0 1px 0 #ffd9c23d, inset 0 0 0 1px #2c0806b3;
+}
 .front, .back {
   position: absolute;
   inset: .1%;
   border-radius: 50%;
   backface-visibility: hidden;
 }
-.plate[data-logo-ready] .front { transform: translateZ(19px); }
+.plate[data-logo-ready] .front { transform: translateZ(22px); }
 .back { display: none; background: var(--ev-face) center / contain no-repeat; }
-.plate[data-logo-ready] .back { display: block; transform: rotateY(180deg) translateZ(19px); }
+.plate[data-logo-ready] .back { display: block; transform: rotateY(180deg) translateZ(22px); }
 .plate .front img {
   display: block;
   width: 100%;
@@ -53,30 +75,38 @@
   border-radius: 0;
   filter: none;
 }
+/* Face lighting: a fixed highlight that the coin turns under, plus the seated
+   rim shadow so the printed face reads as recessed inside the metal. */
 .plate[data-logo-ready] :is(.front, .back)::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: linear-gradient(143deg,#ffe1ce47 0%,#ffbfb50e 23%,transparent 45% 71%,#21000332 100%);
-  box-shadow: inset 0 0 0 1px #ffe6d060, inset 0 0 0 3px #c85e4f32;
+  background:
+    radial-gradient(58% 46% at var(--ev-lx, 50%) 26%, #fff3e42e, #ffd9c214 46%, transparent 74%),
+    linear-gradient(138deg, #ffe7d52b 0%, #ffc0b00a 30%, transparent 52% 68%, #2600023b 100%);
+  box-shadow:
+    inset 0 0 0 1px #ffe9d54a,
+    inset 0 0 0 3px #b8423133,
+    inset 0 9px 16px #ffe1cb1c,
+    inset 0 -16px 26px #2a04034d;
 }
 .rim {
   display: none;
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 30.5px;
-  height: 38.5px;
-  margin: -19.25px 0 0 -15.25px;
+  width: 20px;
+  height: 44px;
+  margin: -22px 0 0 -10px;
   transform: rotateZ(var(--ev-facet-angle)) translateY(-228.9px) rotateX(90deg);
-  background: linear-gradient(180deg,#ffcba748,transparent 17% 69%,#38141b50), hsl(355deg 65% var(--ev-facet-light));
+  background: linear-gradient(180deg, #ffd2b842, #ffb09414 17% 62%, #2c070738), hsl(355deg 62% var(--ev-facet-light));
 }
 .plate[data-logo-ready] .rim { display: block; }
 @media (max-width:767px) {
-  .plate { grid-column:1; grid-row:2; justify-self:center; width:min(78vw,325px); margin:-6px 0 0; }
+  .plate { grid-column:1; grid-row:2; justify-self:center; width:min(78vw,325px); margin:0; top:0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .coin { transform: none; }
-  .field { transition: none; }
+  .shadow { filter: blur(10px); opacity: .8; }
 }

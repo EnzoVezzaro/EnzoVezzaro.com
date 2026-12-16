@@ -1,0 +1,28 @@
+/* AI Garage NYC CardCursors overlay: label-free arrows inside the visible
+   original-project preview; they fade over the dark gap between chapters. */
+.cursors {
+  position: fixed;
+  inset: 0;
+  z-index: 21;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 22px;
+  height: 22px;
+  will-change: transform;
+  opacity: 0;
+}
+.cursor svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: var(--cursor-color);
+  stroke: #0b0b0d;
+  stroke-width: 1.2;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 28%));
+}

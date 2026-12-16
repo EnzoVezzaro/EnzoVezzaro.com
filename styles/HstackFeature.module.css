@@ -1,5 +1,84 @@
-.feature { margin-block:32px 0; padding-block:24px 0; border-top:1px solid var(--line); }
-.feature h3 { font-size:clamp(23px,2.4vw,36px); line-height:1.12; letter-spacing:-.032em; font-weight:780; }
-.feature p { margin:12px 0; }
-.feature a { text-decoration:underline; text-underline-offset:4px; }
-.feature .repo { display:inline-flex; align-items:center; min-height:44px; gap:8px; font-weight:700; }
+/* HSTACK is the hinge between the story and the work: same dark ruled shell, one real case. */
+.feature {
+  width:min(calc(100% - var(--page-gutter) * 2),1672px);
+  margin:clamp(20px,4.5vw,70px) auto 0;
+  border-block:1px solid var(--line);
+  position:relative;
+}
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.feature .rail {
+  display:flex; justify-content:space-between; align-items:center;
+  min-height:55px; gap:14px; border-bottom:1px solid var(--line);
+  color:var(--mist); font:600 11px/1.4 var(--font-accent);
+  text-transform:uppercase; letter-spacing:.08em;
+}
+.rail span:first-child { display:inline-flex; align-items:center; gap:8px; color:var(--snow); }
+.rail i { width:8px; height:8px; background:var(--ice); border-radius:1px; }
+.grid {
+  display:grid; grid-template-columns:minmax(0,.82fr) minmax(0,1.35fr);
+  gap:clamp(30px,5vw,96px); padding:clamp(40px,6vw,96px) 0;
+}
+.copy { display:flex; flex-direction:column; align-items:flex-start; min-width:0; align-self:start; }
+/* On tall enough screens the copy (and the logo's dock under it) stays beside the walkthrough. */
+@media (min-width:768px) and (min-height:760px) { .copy { position:sticky; top:84px; } }
+.feature .copy h2 { font-size:clamp(56px,8.4vw,150px); line-height:.9; letter-spacing:-.063em; margin:0 0 8px; }
+.feature .copy p { margin:18px 0 0; font-size:clamp(17px,1.4vw,22px); line-height:1.5; max-width:31ch; color:#d4d3cc; text-wrap:pretty; }
+.feature .copy p + p { color:var(--snow); font-weight:650; }
+.feature .copy .meta { font:600 11px/1.55 var(--font-accent); letter-spacing:.09em; text-transform:uppercase; color:var(--mist); font-weight:600; }
+.meta span { color:var(--ice); margin-inline:4px; }
+.feature .repo { display:inline-flex; align-items:center; gap:12px; min-height:46px; margin-top:16px; padding-inline:16px;
+  background:var(--ice); color:#14110e; border-radius:3px; font-size:14px; font-weight:750; }
+.feature .repo:hover { background:#ff9c64; color:#14110e; }
+/* Reserved station for the traveling logo; nothing else may sit here. */
+.dock { display:block; width:clamp(44px,5.4vw,92px); aspect-ratio:1; margin-top:clamp(24px,3vw,48px); }
+
+.case { margin:0; min-width:0; border:1px solid #38383c; background:var(--panel); padding:clamp(18px,2.4vw,36px); }
+.case > header { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 12px; padding-bottom:12px; border-bottom:1px solid #3c3938;
+  color:var(--mist); font:550 10px/1.4 var(--font-accent); letter-spacing:.11em; text-transform:uppercase; }
+.case > header span:first-child { color:var(--ice); }
+.case h3 { margin:22px 0 6px; color:var(--snow); font-size:clamp(24px,2.3vw,36px); line-height:1.05; letter-spacing:-.04em; font-weight:780; }
+.request { margin:0; color:var(--mist); font-size:15px; line-height:1.5; max-width:52ch; }
+.walk { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:clamp(18px,2.4vw,36px); margin-top:24px; }
+
+/* Line-and-station list: always readable, the button only chooses which evidence to show. */
+.stations { list-style:none; margin:0; padding:0; position:relative; }
+.stations::before { content:''; position:absolute; left:10px; top:22px; bottom:22px; width:1px; background:#643820; }
+.stations li { position:relative; padding:0 0 12px 34px; }
+.stations li::before { content:''; position:absolute; left:5px; top:17px; width:11px; height:11px; border:2px solid var(--ice); border-radius:50%; background:var(--coal); box-sizing:border-box; }
+.stations li[data-current="true"]::before { background:var(--ice); }
+.stations button { display:flex; align-items:center; gap:10px; min-height:44px; width:100%; padding:0 10px; margin-left:-10px; text-align:left;
+  color:var(--snow); font:700 16px/1.2 var(--display); border-radius:3px; }
+.stations button b { color:var(--ice); font:550 10px var(--font-accent); letter-spacing:.08em; }
+.stations button[aria-pressed="true"] { background:#26211e; }
+.stations button:hover:not([aria-pressed="true"]) { background:#1e1c1e; }
+.stations p { margin:0; color:var(--mist); font-size:14px; line-height:1.45; }
+
+.evidence { min-width:0; border:1px solid #3c3938; background:#0c0c0f; padding:16px; align-self:start; }
+.evidence small { display:block; color:var(--ice); }
+.evidence strong { display:block; margin:8px 0 12px; color:var(--snow); font-size:clamp(17px,1.5vw,21px); line-height:1.2; font-weight:740; }
+.evidence pre { margin:0; padding:12px; background:#141418; border-left:2px solid var(--ice); overflow-x:auto;
+  color:#e6e4dd; font:500 12px/1.65 var(--font-accent); white-space:pre-wrap; overflow-wrap:anywhere; }
+.evidence p { margin:12px 0 0; color:var(--mist); font-size:14px; line-height:1.5; }
+.case figcaption { margin-top:20px; padding-top:14px; border-top:1px solid #3c3938; color:var(--mist); font-size:13px; line-height:1.5; }
+.case figcaption a { color:var(--snow); text-decoration:underline; text-underline-offset:3px; display:inline-block; min-height:24px; }
+.onward { display:flex; align-items:center; gap:10px; min-height:58px; border-top:1px solid var(--line);
+  font-size:14px; font-weight:700; color:var(--snow); }
+.onward span { color:var(--ice); }
+
+.feature .stations button:focus-visible, .feature .case a:focus-visible { outline:2px solid var(--ice); outline-offset:2px; }
+@media (max-width:1100px) {
+  .walk { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:767px) {
+  .grid { grid-template-columns:minmax(0,1fr); padding:30px 0 26px; gap:28px; }
+  .copy { position:relative; }
+  .feature .copy h2 { font-size:clamp(52px,15.6vw,108px); padding-right:56px; }
+  .feature .copy p { max-width:42ch; }
+  /* On phones the logo rides beside the heading instead of a too-narrow gutter. */
+  .dock { position:absolute; top:4px; right:0; margin:0; width:44px; }
+  .case { padding:16px 14px; }
+  .feature .rail span:last-child { text-align:right; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stations button { transition:none; }
+}

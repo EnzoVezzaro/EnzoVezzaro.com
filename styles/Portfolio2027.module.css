@@ -95,7 +95,8 @@
   translate:var(--active-x,var(--x)) var(--active-y,var(--y));
   animation: none; z-index: 1;
 }
-.pointer[data-applied="true"] { opacity: .82; }
+.pointer:not([data-active="true"]) span { display:none; }
+.pointer[data-applied="true"] { opacity: .65; }
 @keyframes drift { from { transform: translate(-3px, -9px); } to { transform: translate(10px, 12px); } }
 .dock {
   left: 50%; transform: translateX(-50%);
@@ -134,8 +135,15 @@
 .night small { font:500 11px/1.4 var(--font-accent); text-transform:uppercase; letter-spacing:.12em; color:var(--mist); }
 .night :is(h1,h2) span, .top sup, .rail button span { color:var(--ice); }
 .top, .top nav, .rail { display:flex; align-items:center; }
-.top { min-height:60px; gap:16px; border-bottom:1px solid var(--line); }
-.top svg { display:block; margin:0; width:42px; }
+.top { min-height:60px; gap:16px; border-bottom:1px solid var(--line); position:relative; z-index:9; }
+/* The home link is the logo's socket: original artwork until the companion launches, then a station dot. */
+.brand { display:inline-grid; place-items:center; flex:none; width:44px; height:44px; margin-left:-5px; }
+.socket { position:relative; display:grid; place-items:center; width:34px; height:34px; border-radius:50%; box-shadow:inset 0 0 0 1px #3a3431; }
+.socket img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.socket::after { content:''; width:7px; height:7px; border-radius:1px; background:var(--ice); visibility:hidden; }
+.socket[data-handed-off] img { visibility:hidden; }
+.socket[data-handed-off]::after { visibility:visible; }
+.brand:hover .socket { box-shadow:inset 0 0 0 1px var(--ice); }
 .top nav { margin-left:auto; gap:clamp(18px,3vw,49px); }
 .top nav a, .rail button { font-size:14px; font-weight:650; line-height:44px; }
 .top sup { margin-left:4px; }
@@ -145,22 +153,32 @@
 .hero {
   --hero-rule:1px solid var(--line);
   display:grid; grid-template-columns:minmax(216px,24%) minmax(0,1fr);
-  grid-template-rows:minmax(380px,calc(78svh - 180px)) auto;
+  grid-template-rows:minmax(490px,calc(100svh - 220px)) auto;
   position:relative;
 }
 .copy { display:contents; }
 .heroSide {
   grid-column:1; grid-row:1/3; align-self:stretch; border-right:var(--hero-rule);
-  display:flex; flex-direction:column; justify-content:center; align-items:stretch;
-  gap:24px; padding:36px clamp(14px,2.2vw,32px) 36px 0; position:relative; z-index:8;
+  display:flex; flex-direction:column; justify-content:space-between; align-items:stretch;
+  gap:24px; padding:24px clamp(14px,2.2vw,32px) 26px 0; position:relative; z-index:8;
 }
+.sideBody { display:flex; flex-direction:column; gap:18px; }
 .night .subtitle { display:flex; flex-wrap:wrap; gap:5px 9px; color:var(--snow); }
 .subtitle span { color:var(--ice); }
-.signal { border:1px solid #38383c; padding:clamp(12px,1.3vw,20px); background:var(--panel); min-height:0; }
+.signal { border:1px solid #38383c; padding:clamp(12px,1.3vw,20px); background:var(--panel); min-height:0; box-shadow:inset 2px 0 0 var(--ice); }
 .signalHead { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; border-bottom:1px solid #3c3938; padding-bottom:11px; }
 .night .signalHead small:first-child { color:var(--ice); }
 .night .signalHead small { font-size:9px; }
-.signal p { margin:0; color:#dcdbd4; max-width:36ch; font-size:clamp(14px,1.14vw,18px); line-height:1.55; text-wrap:pretty; }
+.signal p { margin:14px 0 0; color:#dcdbd4; max-width:36ch; font-size:clamp(15px,1.16vw,19px); line-height:1.5; text-wrap:pretty; }
+/* Table of contents at the foot of the rail, using the height the quote leaves. */
+.sideIndex { display:flex; flex-direction:column; border-top:1px solid var(--line); }
+.sideIndex a { display:flex; align-items:center; gap:11px; min-height:44px; border-bottom:1px solid var(--line);
+  font-size:13px; font-weight:650; letter-spacing:-.01em; color:var(--snow); text-decoration:none; }
+.sideIndex a b { font:600 9px var(--font-accent); letter-spacing:.1em; color:var(--mist); min-width:18px; transition:color .2s; }
+.sideIndex a i { margin-left:auto; font-style:normal; font-size:12px; color:var(--mist); transition:transform .2s,color .2s; }
+.sideIndex a:hover b, .sideIndex a:hover i { color:var(--ice); }
+.sideIndex a:hover i { transform:translateY(2px); }
+.sideIndex a:focus-visible { outline-offset:-2px; box-shadow:none; }
 .signalTrack { display:flex; align-items:center; justify-content:space-between; width:min(195px,88%); height:1px; background:#643820; margin-left:6px; }
 .signalTrack i { width:9px; height:9px; border:2px solid var(--ice); border-radius:50%; background:var(--coal); }
 .signalTrack i:first-child { background:var(--ice); }
@@ -197,6 +215,9 @@
   display:grid; grid-template-columns:33% 1fr; padding:clamp(44px,9vw,142px) clamp(22px,7vw,112px);
   border-radius:8px; background:#f0efe9; color:var(--snow);
 }
+.notesSide { display:flex; flex-direction:column; align-items:flex-start; gap:clamp(24px,4vw,56px); padding-right:24px; }
+/* Sticky reserved station: the traveling logo rests here while the story is read. */
+.notesDock { display:block; width:clamp(44px,6vw,104px); aspect-ratio:1; position:sticky; top:30vh; }
 .night h2 { font-family:var(--display); font-size:clamp(42px,6vw,108px); line-height:.97; letter-spacing:-.058em; font-weight:800; }
 .notes p { margin:24px 0; color:var(--mist); font-size:clamp(16px,1.36vw,21px); line-height:1.5; max-width:37em; }
 .storyLinks { display:flex; flex-wrap:wrap; gap:0 24px; margin-top:28px; }
@@ -228,22 +249,27 @@
   .top { min-height:58px; gap:9px; }
   .top nav { gap:15px; }
   .top nav a { font-size:13px; }
-  .top svg { width:33px; }
+  .brand { margin-left:-7px; }
+  .socket { width:30px; height:30px; }
   .top small { font-size:8px; letter-spacing:.08em; gap:5px; }
   .top sup { display:none; }
-  .hero { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto; }
-  .copy h1 { grid-column:1; grid-row:1; margin:40px 0 0; padding:0; font-size:min(16.5vw,116px); }
+  .hero { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto auto; }
+  .copy h1 { grid-column:1; grid-row:1; margin:48px 0 0; padding:0; font-size:min(16.5vw,116px); }
   .copy h1 b:last-child { margin-top:.08em; }
-  .heroSide { grid-column:1; grid-row:2; border:0; padding:16px 0; gap:12px; }
+  .heroSide { grid-column:1; grid-row:3; border:0; padding:14px 0; gap:12px; justify-content:flex-start; }
+  .sideBody { gap:12px; }
+  .sideIndex { display:none; }
   .signal { min-height:0; padding:12px 14px; }
-  .signal p { max-width:48ch; font-size:15px; }
+  .signal p { margin-top:10px; max-width:48ch; font-size:15px; }
   .signalTrack { display:none; }
   .platform { top:14px; left:auto; right:0; }
-  .actions { grid-column:1; grid-row:3; padding:8px 0; min-height:64px; }
+  .actions { grid-column:1; grid-row:4; padding:10px 0; min-height:64px; }
   .actions a { font-size:13px; }
   .rail { min-height:53px; justify-content:space-between; gap:10px; }
   .rail small { display:none; }
   .notes { display:block; }
+  .notesSide { flex-direction:row; align-items:center; justify-content:space-between; padding:0; }
+  .notesDock { position:static; width:44px; }
   .notes h2 { margin-top:16px; }
 }
 @media (max-width:490px) { .top .siteIdent { display:none; } }
@@ -266,7 +292,3 @@
   .top nav { gap:10px; }
   .top nav a { font-size:12px; }
 }
-
-.top .brand { display:inline-grid; place-items:center; min-width:44px; min-height:44px; flex:none; }
-.brand img { display:block; width:36px; height:36px; object-fit:contain; }
-@media (max-width:360px) { .top { gap:6px; } .top nav { gap:8px; } }

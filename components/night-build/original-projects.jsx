@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import s from '../../styles/OriginalProjects.module.css'
-import ProjectCursorCrew from './project-cursor-crew'
+import CardCursors from './card-cursors'
 import { attachStage } from './original-stage'
 
 const items = [
@@ -52,18 +52,17 @@ function OriginalStage({ item, i }) {
     followHash()
     return ()=>{watch.disconnect();window.removeEventListener('hashchange',followHash)}
   },[id])
-  const flagship = i === 0
   useOriginalStage(id,ref,loaded)
   function jumpPreview(){
     const root=ref.current
     const frame=root.querySelector('iframe')
-    if(!frame?.contentWindow || (flagship && !matchMedia('(prefers-reduced-motion: reduce)').matches))return
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches || !frame?.contentWindow)return
     frame.contentWindow.scrollTo({top:viewingPreview?0:Number(root.dataset.previewDistance)||0,behavior:'instant'})
     setViewingPreview(!viewingPreview)
   }
-  return <article ref={ref} tabIndex={-1} id={'project-'+id} data-original-project={id} data-flagship={flagship ? '' : undefined} className={s.chapter} aria-label={title}>
+  return <article ref={ref} tabIndex={-1} id={'project-'+id} data-original-project={id} className={s.chapter} aria-label={title}>
     <div className={s.screen}>
-      <div className={s.viewport}>
+      <div className={s.viewport} data-project-viewport="">
         <div className={s.loading}>
           <p>{title}</p>
           {active && <span>{unavailable ? 'Preview unavailable. Open the original below.' : 'Loading the original page…'}</span>}
@@ -78,8 +77,9 @@ function OriginalStage({ item, i }) {
           <button className={s.previewJump} type="button" onClick={jumpPreview} disabled={!loaded}
             aria-label={viewingPreview?'Return to original hero':'Preview next section'}>{viewingPreview?'Top':'Section'}</button>
           <a className={s.visit} href={url} target="_blank" rel="noreferrer">{id==='quisqueya'?'Visit GitHub':'Visit site'} <Arrow external /></a>
-          <a className={s.next} href={i+1<items.length?'#project-'+items[i+1][0]:'#notes'}>Next <Arrow /></a>
+          <a className={s.next} href={i+1<items.length?'#project-'+items[i+1][0]:'#contact'}>Next <Arrow /></a>
         </nav>
+        <span className={s.logoDock} data-project-logo-dock aria-hidden="true" />
         <i aria-hidden="true"/>
       </div>
     </div>
@@ -91,16 +91,15 @@ function Arrow({ external = false }) {
   </svg>
 }
 export default function OriginalProjects(){
-  const deck=useRef(null)
-  return <section ref={deck} id="work" tabIndex={-1} className={s.reel} aria-labelledby="work-title">
+  return <section id="work" tabIndex={-1} className={s.reel} aria-labelledby="work-title">
     <header className={s.intro}>
-      <div>
-        <h2 id="work-title">Selected work<span>.</span></h2>
-        <p>Tools I use, projects I care about, and a few weird ideas I always wanted to build.</p>
-      </div>
+      <h2 id="work-title">What I’ve<br/>been building<span>.</span></h2>
+      <span className={s.introDock} data-logo-dock="" aria-hidden="true" />
+      <p>I’ve built tools for coding agents and helped people run AI on their own hardware. And I’ve been playing with weird ideas I’ve always wanted to build. Scroll to watch the agents assemble each original page.</p>
+      <a href="#project-kitty">Start with Kitty ↓</a>
       <Link href="/projects" prefetch={false}><a>Project archive ↗</a></Link>
     </header>
     {items.map((item,i)=><OriginalStage key={item[0]} item={item} i={i}/>)}
-    <ProjectCursorCrew deck={deck}/>
+    <CardCursors />
   </section>
 }

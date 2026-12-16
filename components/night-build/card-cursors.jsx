@@ -1,8 +1,7 @@
 // Agent cursors imported from AI Garage NYC (src/v2026/CardCursors.tsx):
 // SVG arrows in a non-interactive overlay, eased toward a chosen element
-// with requestAnimationFrame. The label chip is left out. One set of cursors
-// serves every visible project preview; an arrow fades out over the dark
-// ground between chapters.
+// with requestAnimationFrame. The same cursors travel from the hero through
+// the story, HSTACK, project previews, and into the footer.
 import { useEffect, useRef, useState } from 'react'
 import { stages } from './stage-registry'
 import s from '../../styles/CardCursors.module.css'
@@ -10,6 +9,14 @@ import s from '../../styles/CardCursors.module.css'
 const ARROW = 'M4 2 L4 20 L9 15 L12.5 23 L15.5 21.5 L12 14 L19 14 Z'
 const COLORS = ['#3ddc84', '#5b8cff', '#f5c542']
 const ZONES = '[data-project-viewport]'
+const CHAPTERS = '#hero, #notes, #hstack, #work header, #contact'
+const CHAPTER_TARGETS = {
+  hero: '#intro, #links a, #hero aside nav a, #navigation nav a',
+  notes: '#notes h2, #notes p, #notes nav a, #notes summary',
+  hstack: '#hstack h2, #hstack [data-feature-console] button, #hstack [data-feature-console] pre, #hstack a',
+  work: '#work-title, #work header p, #work header a',
+  contact: '#contact small, #contact h2, #contact a, #contact button',
+}
 const TARGETS = '[data-ev-part],[data-ev-work="built"]'
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 const damp = (current, target, lambda, dt) =>
@@ -52,7 +59,7 @@ function CursorStage() {
 
     const zoneOf = target => {
       const frame = target?.ownerDocument?.defaultView?.frameElement
-      return frame?.closest(ZONES) ?? null
+      return frame?.closest(ZONES) ?? target?.closest?.(CHAPTERS) ?? null
     }
     const center = target => {
       const r = target.getBoundingClientRect()
@@ -60,24 +67,36 @@ function CursorStage() {
       const f = frame?.getBoundingClientRect()
       return { x: (f?.left ?? 0) + r.left + r.width / 2, y: (f?.top ?? 0) + r.top + r.height / 2 }
     }
-    const targetVisible = (el, onScreen) => {
+    const targetVisible = (el, onScreen, outerChapters) => {
       if (!el?.isConnected) return false
-      const zone = zoneOf(el)
-      if (!zone || !onScreen.includes(zone)) return false
       const frame = el.ownerDocument?.defaultView?.frameElement
-      const fr = frame?.getBoundingClientRect()
-      if (!fr) return false
+      if (frame) {
+        const zone = frame.closest(ZONES)
+        if (!zone || !onScreen.includes(zone)) return false
+        const fr = frame.getBoundingClientRect()
+        const r = el.getBoundingClientRect()
+        if (r.width < 2 || r.height < 2) return false
+        if (r.bottom <= 8 || r.top >= fr.height - 8 || r.right <= 8 || r.left >= fr.width - 8) return false
+        const cx = fr.left + r.left + r.width / 2
+        const cy = fr.top + r.top + r.height / 2
+        return cx > 24 && cx < window.innerWidth - 24 && cy > 24 && cy < window.innerHeight - 24
+      }
+      const chapter = el.closest(CHAPTERS)
+      if (!chapter || !outerChapters.includes(chapter)) return false
       const r = el.getBoundingClientRect()
       if (r.width < 2 || r.height < 2) return false
-      if (r.bottom <= 8 || r.top >= fr.height - 8 || r.right <= 8 || r.left >= fr.width - 8) return false
-      const cx = fr.left + r.left + r.width / 2
-      const cy = fr.top + r.top + r.height / 2
+      const cx = r.left + r.width / 2
+      const cy = r.top + r.height / 2
       return cx > 24 && cx < window.innerWidth - 24 && cy > 24 && cy < window.innerHeight - 24
     }
-    // Work inside a container the visitor can see. When the next preview comes
-    // into view the same cursors retarget there, crossing the dark gap on the way.
+    // Work inside a container the visitor can see. When a project preview is in
+    // view, focus there; otherwise roam across the visible page chapter.
     const visibleZones = zones => zones.filter(zone => {
       const r = zone.getBoundingClientRect()
+      return r.bottom > 60 && r.top < window.innerHeight - 60
+    })
+    const visibleChapters = () => Array.from(document.querySelectorAll(CHAPTERS)).filter(el => {
+      const r = el.getBoundingClientRect()
       return r.bottom > 60 && r.top < window.innerHeight - 60
     })
     const targetsIn = zones => {
@@ -93,6 +112,24 @@ function CursorStage() {
           if (r.bottom <= 8 || r.top >= fr.height - 8 || r.right <= 8 || r.left >= fr.width - 8) continue
           const cx = fr.left + r.left + r.width / 2
           const cy = fr.top + r.top + r.height / 2
+          if (cx > 24 && cx < window.innerWidth - 24 && cy > 24 && cy < window.innerHeight - 24) {
+            pool.push(el)
+          }
+        }
+      }
+      return pool
+    }
+    const chapterTargetsIn = chapters => {
+      const pool = []
+      for (const ch of chapters) {
+        const key = ch.id || (ch.closest('#work') ? 'work' : '')
+        const sel = CHAPTER_TARGETS[key]
+        if (!sel) continue
+        for (const el of ch.querySelectorAll(sel)) {
+          const r = el.getBoundingClientRect()
+          if (r.width < 2 || r.height < 2) continue
+          const cx = r.left + r.width / 2
+          const cy = r.top + r.height / 2
           if (cx > 24 && cx < window.innerWidth - 24 && cy > 24 && cy < window.innerHeight - 24) {
             pool.push(el)
           }
@@ -128,12 +165,12 @@ function CursorStage() {
     }
 
     const walkers = marks.map((el, i) => {
-      const home = zonesAtStart[i % zonesAtStart.length]
+      const home = document.querySelector('#hero') ?? zonesAtStart[i % zonesAtStart.length]
       const r = home.getBoundingClientRect()
       return {
         el,
-        x: r.left + r.width / 2,
-        y: r.top + r.height / 2,
+        x: clamp(r.left + r.width * (0.25 + i * 0.25), 40, window.innerWidth - 40),
+        y: clamp(r.top + r.height * 0.5, 40, window.innerHeight - 40),
         vx: 0,
         vy: 0,
         opacity: 0,
@@ -155,9 +192,13 @@ function CursorStage() {
 
       const currentZones = Array.from(document.querySelectorAll(ZONES))
       const onScreen = visibleZones(currentZones)
-      const pool = onScreen.length ? targetsIn(onScreen) : []
+      const outerChapters = visibleChapters()
+      const projectPool = onScreen.length ? targetsIn(onScreen) : []
+      const pool = projectPool.length ? projectPool : chapterTargetsIn(outerChapters)
       const poses = onScreen.length ? activePoses(onScreen) : []
       const used = new Set(walkers.map(w => w.target).filter(Boolean))
+      const activeContainers = onScreen.length ? onScreen : outerChapters
+      const footerPaused = document.querySelector('#contact[data-crew-active="false"]') && outerChapters.some(c => c.id === 'contact') && !onScreen.length
 
       walkers.forEach((walker, idx) => {
         if (walker.home?.isConnected) {
@@ -170,6 +211,8 @@ function CursorStage() {
           walker.homeTop = hr.top
         }
 
+        if (footerPaused) return
+
         const activePose = poses[idx] ?? null
         let desiredX
         let desiredY
@@ -181,12 +224,12 @@ function CursorStage() {
           desiredX = activePose.x
           desiredY = activePose.y
         } else {
-          if (walker.target && !targetVisible(walker.target, onScreen)) {
+          if (walker.target && (!targetVisible(walker.target, onScreen, outerChapters) || (projectPool.length && !walker.target.ownerDocument?.defaultView?.frameElement))) {
             used.delete(walker.target)
             walker.target = null
             walker.until = 0
           }
-          if (onScreen.length && (!walker.target || now >= walker.until)) {
+          if (activeContainers.length && (!walker.target || now >= walker.until)) {
             if (pool.length) {
               const next = pickTarget(pool, walker.target, used)
               if (next) {
@@ -199,8 +242,8 @@ function CursorStage() {
                 walker.homeTop = hr.top
                 walker.until = now + 1800 + Math.random() * 1400
               }
-            } else if (!onScreen.includes(walker.home)) {
-              walker.home = onScreen[Math.floor(Math.random() * onScreen.length)]
+            } else if (!activeContainers.includes(walker.home)) {
+              walker.home = activeContainers[Math.floor(Math.random() * activeContainers.length)]
               const hr = walker.home.getBoundingClientRect()
               walker.homeLeft = hr.left
               walker.homeTop = hr.top
@@ -221,7 +264,7 @@ function CursorStage() {
         const x = clamp(desiredX, 24, Math.max(24, window.innerWidth - 24))
         const y = clamp(desiredY, 24, Math.max(24, window.innerHeight - 24))
 
-        if (walker.opacity < 0.02 && onScreen.length) {
+        if (walker.opacity < 0.02 && activeContainers.length) {
           walker.x = x
           walker.y = y
           walker.vx = 0
@@ -232,15 +275,8 @@ function CursorStage() {
           ;[walker.y, walker.vy] = spring(walker.y, walker.vy, y, omega, dt)
         }
 
-        let inside = null
-        for (const zone of currentZones) {
-          const r = zone.getBoundingClientRect()
-          if (walker.x >= r.left + 10 && walker.x <= r.right - 10 && walker.y >= r.top + 10 && walker.y <= r.bottom - 10) {
-            inside = zone
-            break
-          }
-        }
-        walker.opacity = damp(walker.opacity, inside ? 1 : 0, 9, dt)
+        const visibleOnPage = activeContainers.length > 0
+        walker.opacity = damp(walker.opacity, visibleOnPage ? 1 : 0, 9, dt)
 
         walker.el.style.transform = `translate3d(${walker.x.toFixed(2)}px, ${walker.y.toFixed(2)}px, 0)`
         walker.el.style.opacity = walker.opacity.toFixed(3)

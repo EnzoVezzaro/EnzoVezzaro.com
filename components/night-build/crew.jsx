@@ -47,8 +47,6 @@ export function Cursors({ step, skip, finish, cancel }) {
       node.style.setProperty('--top', top + 'px')
       node.style.setProperty('--width', width + 'px')
       node.style.setProperty('--height', height + 'px')
-      node.style.setProperty('--active-x', Math.min(innerWidth - 83, left + width * (step % 2 ? .72 : .45)) + 'px')
-      node.style.setProperty('--active-y', (top + height * .77) + 'px')
     }
     measure()
     const observer = new ResizeObserver(measure)
@@ -60,15 +58,11 @@ export function Cursors({ step, skip, finish, cancel }) {
     }
   }, [selector, step])
 
+  // The persistent agent cursors (card-cursors) perform the edits; this layer
+  // only frames the element being changed and locks the page while it runs.
   return <>
     <div ref={layer} className={s.layer} style={{ '--active': color }} aria-hidden="true">
       <div className={s.selection} />
-      {crew.map(([name, , target, ink, x, y], index) =>
-        <div key={name} className={s.pointer} data-agent={name} data-target={target}
-          data-active={index === step} data-applied={step > index}
-          style={{ '--ink': ink, '--x': x + 'vw', '--y': y + 'svh', '--offset': -index * .31 + 's' }}>
-          <Pointer /><span>{name}</span>
-        </div>)}
     </div>
     <div className={s.dock}>
       <div><small>{String(step + 1).padStart(2, '0')} / 10 · SIMULATION</small>

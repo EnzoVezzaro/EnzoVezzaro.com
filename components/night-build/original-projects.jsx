@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import s from '../../styles/OriginalProjects.module.css'
-import CardCursors from './card-cursors'
 import { attachStage } from './original-stage'
 
 const items = [
@@ -100,6 +99,5 @@ export default function OriginalProjects(){
       <Link href="/projects" prefetch={false}><a>Project archive ↗</a></Link>
     </header>
     {items.map((item,i)=><OriginalStage key={item[0]} item={item} i={i}/>)}
-    <CardCursors />
   </section>
 }

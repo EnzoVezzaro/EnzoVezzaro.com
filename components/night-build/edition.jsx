@@ -35,7 +35,7 @@ function Index() {
           <a href="https://www.linkedin.com/feed/update/urn:li:activity:7538595719042043904/">My LinkedIn post ↗</a>
           <Link href="/articles" prefetch={false}><a>Articles ↗</a></Link>
         </nav>
-        <details><summary>What the ten agents changed</summary>
+        <details><summary>What the rebuild changed</summary>
           <p>This rebuild is a browser animation. No AI requests are sent.</p>
           <ol>{crew.map(([tag, action]) => <li key={tag}><strong>{tag}</strong> {action}</li>)}</ol>
         </details>

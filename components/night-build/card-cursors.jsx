@@ -32,7 +32,7 @@ const spring = (pos, vel, target, omega, dt) => {
 const canPlay = () =>
   !window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.innerWidth >= 720
 
-export default function CardCursors() {
+export default function CardCursors({ active = true, intro = null }) {
   const [enabled, setEnabled] = useState(false)
 
   useEffect(() => {
@@ -42,20 +42,23 @@ export default function CardCursors() {
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
-  return enabled ? <CursorStage /> : null
+  return enabled ? <CursorStage active={active} intro={intro} /> : null
 }
 
-function CursorStage() {
+function CursorStage({ active, intro }) {
   const stageRef = useRef(null)
+  // The intro advances every half second; read it from the loop without
+  // restarting the animation on each step.
+  const activeRef = useRef(active)
+  activeRef.current = active
+  const introRef = useRef(intro)
+  introRef.current = intro
 
   useEffect(() => {
     const stage = stageRef.current
     if (!stage) return
     const marks = Array.from(stage.querySelectorAll('[data-card-cursor]'))
     if (!marks.length) return
-
-    const zonesAtStart = Array.from(document.querySelectorAll(ZONES))
-    if (!zonesAtStart.length) return
 
     const zoneOf = target => {
       const frame = target?.ownerDocument?.defaultView?.frameElement
@@ -164,24 +167,22 @@ function CursorStage() {
       return out
     }
 
-    const walkers = marks.map((el, i) => {
-      const home = document.querySelector('#hero') ?? zonesAtStart[i % zonesAtStart.length]
-      const r = home.getBoundingClientRect()
-      return {
-        el,
-        x: clamp(r.left + r.width * (0.25 + i * 0.25), 40, window.innerWidth - 40),
-        y: clamp(r.top + r.height * 0.5, 40, window.innerHeight - 40),
-        vx: 0,
-        vy: 0,
-        opacity: 0,
-        target: null,
-        home,
-        homeTop: r.top,
-        homeLeft: r.left,
-        until: 0,
-        phase: i * 1.7,
-      }
-    })
+    // No project or chapter needs to be in view yet: the intro can start from
+    // the classic page before the 2027 edition mounts.
+    const walkers = marks.map((el, i) => ({
+      el,
+      x: clamp(window.innerWidth * (0.3 + i * 0.2), 40, window.innerWidth - 40),
+      y: clamp(window.innerHeight * 0.62, 40, window.innerHeight - 40),
+      vx: 0,
+      vy: 0,
+      opacity: 0,
+      target: null,
+      home: null,
+      homeTop: 0,
+      homeLeft: 0,
+      until: 0,
+      phase: i * 1.7,
+    }))
 
     let raf = 0
     let last = performance.now()
@@ -189,6 +190,10 @@ function CursorStage() {
       raf = requestAnimationFrame(frame)
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000))
       last = now
+
+      const introNow = introRef.current
+      const introActive = !!introNow && activeRef.current
+      const introTarget = introActive ? document.querySelector(introNow.selector) : null
 
       const currentZones = Array.from(document.querySelectorAll(ZONES))
       const onScreen = visibleZones(currentZones)
@@ -211,12 +216,27 @@ function CursorStage() {
           walker.homeTop = hr.top
         }
 
-        if (footerPaused) return
+        if (footerPaused && !introActive) return
 
-        const activePose = poses[idx] ?? null
+        const activePose = introActive ? null : poses[idx] ?? null
         let desiredX
         let desiredY
-        if (activePose) {
+        if (introActive) {
+          // One continuous set: the same arrows that roam the finished page
+          // work the intro, gathered around whatever the step is changing.
+          walker.target = null
+          walker.until = 0
+          const anchor = introTarget ?? document.querySelector('#hero') ?? document.body
+          const r = anchor.getBoundingClientRect()
+          const angle = now / 2400 + (idx * Math.PI * 2) / walkers.length
+          desiredX = r.left + r.width / 2 + Math.cos(angle) * 20
+          desiredY = r.top + r.height / 2 + Math.sin(angle) * 16
+          if (introTarget) {
+            walker.home = introTarget
+            walker.homeLeft = r.left
+            walker.homeTop = r.top
+          }
+        } else if (activePose) {
           walker.home = activePose.zone
           const hr = walker.home.getBoundingClientRect()
           walker.homeLeft = hr.left
@@ -242,7 +262,7 @@ function CursorStage() {
                 walker.homeTop = hr.top
                 walker.until = now + 1800 + Math.random() * 1400
               }
-            } else if (!activeContainers.includes(walker.home)) {
+            } else if (activeContainers.length && !activeContainers.includes(walker.home)) {
               walker.home = activeContainers[Math.floor(Math.random() * activeContainers.length)]
               const hr = walker.home.getBoundingClientRect()
               walker.homeLeft = hr.left
@@ -255,7 +275,8 @@ function CursorStage() {
             desiredX = point.x + Math.sin(now / 1100 + walker.phase) * 5
             desiredY = point.y + Math.cos(now / 1300 + walker.phase) * 4
           } else {
-            const r = walker.home.getBoundingClientRect()
+            const home = walker.home?.isConnected ? walker.home : activeContainers[0]
+            const r = home?.getBoundingClientRect() ?? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }
             desiredX = r.left + r.width * 0.5 + Math.sin(now / 900 + walker.phase) * Math.min(80, r.width * 0.18)
             desiredY = r.top + r.height * 0.6 + Math.cos(now / 1100 + walker.phase) * Math.min(60, r.height * 0.18)
           }
@@ -264,18 +285,18 @@ function CursorStage() {
         const x = clamp(desiredX, 24, Math.max(24, window.innerWidth - 24))
         const y = clamp(desiredY, 24, Math.max(24, window.innerHeight - 24))
 
-        if (walker.opacity < 0.02 && activeContainers.length) {
+        if (walker.opacity < 0.02 && !introActive && activeContainers.length) {
           walker.x = x
           walker.y = y
           walker.vx = 0
           walker.vy = 0
         } else {
-          const omega = activePose ? 9.5 : 4.6
+          const omega = introActive ? 7.5 : activePose ? 9.5 : 4.6
           ;[walker.x, walker.vx] = spring(walker.x, walker.vx, x, omega, dt)
           ;[walker.y, walker.vy] = spring(walker.y, walker.vy, y, omega, dt)
         }
 
-        const visibleOnPage = activeContainers.length > 0
+        const visibleOnPage = activeRef.current && (introActive || activeContainers.length > 0)
         walker.opacity = damp(walker.opacity, visibleOnPage ? 1 : 0, 9, dt)
 
         walker.el.style.transform = `translate3d(${walker.x.toFixed(2)}px, ${walker.y.toFixed(2)}px, 0)`

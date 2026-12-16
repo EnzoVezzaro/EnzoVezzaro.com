@@ -99,8 +99,19 @@ async function check(browser,name,width,height,reducedMotion,touch=false){
   assert.deepEqual(await p.locator('h1').allTextContents(), original)
   if(touch)await button('Run the 2027 rebuild').tap()
   else await button('Run the 2027 rebuild').press('Enter')
+  const expectCursors=reducedMotion==='no-preference' && width>=720
+  // The intro must reuse the persistent three-arrow set: no second labeled crew.
+  let introCursor=null
+  if(expectCursors){
+    const layer=p.locator('[data-card-cursors]')
+    await layer.waitFor()
+    assert.equal(await layer.locator('[data-card-cursor]').count(),3)
+    assert.equal(await p.locator('[data-agent]').count(),0,'the intro uses the persistent cursors, not a second labeled set')
+    introCursor=await layer.locator('[data-card-cursor]').first().elementHandle()
+  }else assert.equal(await p.locator('[data-card-cursors]').count(),0,'no cursor layer under reduced motion or below 720px')
   if(reducedMotion==='no-preference')await logoOrigin(p,width,height,name)
   await button('Replay the rebuild').waitFor()
+  if(expectCursors)assert(await introCursor.evaluate(n=>n.isConnected && Number(getComputedStyle(n).opacity)>.9),'the same cursors survive the intro handoff without a reset')
   assert.equal(await p.locator('#hero-title').evaluate(n=>n===document.activeElement),true)
   assert.equal(await p.locator('#plate canvas').count(),0)
   const ground=await p.locator('#hero').evaluate(n=>getComputedStyle(n.parentElement.parentElement).backgroundColor)
@@ -200,7 +211,6 @@ async function check(browser,name,width,height,reducedMotion,touch=false){
   // visible preview, only with motion allowed and a wide enough viewport.
   const cursorLayer=p.locator('[data-card-cursors]')
   const cursorMarks=cursorLayer.locator('[data-card-cursor]')
-  const expectCursors=reducedMotion==='no-preference' && width>=720
   if(expectCursors){
     await cursorLayer.waitFor()
     assert.equal(await cursorMarks.count(),3)

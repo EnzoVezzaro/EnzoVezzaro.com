@@ -7,6 +7,7 @@ import FeaturedProjects from '../components/sections/projects/featured'
 import Color from '../components/utils/page.colors.util'
 import colors from '../content/index/_colors.json'
 import { Cursors, crew, Launcher } from '../components/night-build/crew'
+import CardCursors from '../components/night-build/card-cursors'
 import Edition from '../components/night-build/edition'
 import s from '../styles/Portfolio2027.module.css'
 
@@ -71,8 +72,9 @@ export default function HomePage() {
       )}
       {step >= 3 && <Edition step={step} replay={start} reset={() => change(null)} />}
       <span role="status" className={s.sr} data-step={step ?? 0}>
-        {done ? '2027 edition ready.' : running ? 'Ten simulated cursors are rebuilding the page.' : 'Classic edition.'}
+        {done ? '2027 edition ready.' : running ? 'Three agent cursors are rebuilding the page.' : 'Classic edition.'}
       </span>
+      <CardCursors active={step !== null} intro={running ? { step, selector: crew[step][2] } : null} />
       {running && <Cursors step={step} skip={skip} finish={() => change(crew.length)} cancel={() => change(null)} />}
     </>
   )

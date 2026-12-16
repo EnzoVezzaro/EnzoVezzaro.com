@@ -1,6 +1,6 @@
 .intro { position:relative; width:min(calc(100% - var(--page-gutter) * 2),1672px); margin-inline:auto; padding:clamp(64px,9vw,128px) 0 clamp(40px,6vw,88px); }
 /* Reserved station beside the heading for the traveling logo. */
-.introDock { position:absolute; top:clamp(64px,9vw,128px); right:0; width:clamp(44px,6vw,96px); aspect-ratio:1; }
+.introDock { position:absolute; top:clamp(72px,10vw,140px); right:clamp(16px,4vw,64px); width:clamp(140px,16vw,240px); aspect-ratio:1; }
 .intro h2 { margin:0 0 24px; }
 .intro p { max-width:47ch; color:var(--mist); font-size:clamp(16px,1.55vw,22px); line-height:1.52; text-wrap:pretty; }
 .intro a { display:inline-flex; align-items:center; min-height:44px; font-size:14px; margin-top:12px; margin-right:24px; text-decoration:underline; text-underline-offset:5px; }
@@ -42,6 +42,9 @@
   .chapter { min-height:calc(var(--screen-height) + var(--track)); }
   .chapter .screen { position:sticky; top:0; }
   .chapter .navigation i { display:block; }
+}
+@media (max-width:767px) {
+  .introDock { top:clamp(64px,9vw,128px); right:0; width:44px; }
 }
 @media (max-width:600px) {
   .chapter { --project-rail:96px; }

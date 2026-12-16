@@ -22,9 +22,12 @@ const stations = [
     'Checked in a browser on the hosted preview, not only in the build log.'],
 ]
 
+const stepColors = ['#7cc4fa', '#a7f396', '#ffc44a', '#6ee7b7']
+
 export default function HstackFeature() {
   const [active, setActive] = useState(0)
   const [label, title, , evidence, note] = stations[active]
+  const accent = stepColors[active]
   return <section id="hstack" tabIndex={-1} className={s.feature} aria-labelledby="hstack-title">
     <header className={s.rail}>
       <span><i aria-hidden="true" /> Featured project</span>
@@ -39,13 +42,17 @@ export default function HstackFeature() {
         <a className={s.repo} href={repository} target="_blank" rel="noreferrer">See HSTACK on GitHub <span aria-hidden="true">↗</span></a>
         <span className={s.dock} data-logo-dock="" aria-hidden="true" />
       </div>
-      <figure className={s.case} data-feature-console="" aria-labelledby="hstack-case-title">
+      <figure className={s.case} data-feature-console="" aria-labelledby="hstack-case-title" style={{ '--hstack-accent': accent }}>
+        <div className={s.bannerWrap}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Preserve exact HSTACK README banner artwork. */}
+          <img src="/img/night-build/h-stack-banner.png" width="1500" height="500" alt="HSTACK camo block H with code, notes, brain, and game panels connected by gold nodes" />
+        </div>
         <header><span>Illustrative walkthrough</span><span>A real fix from this site</span></header>
         <h3 id="hstack-case-title">The button that did nothing</h3>
         <p className={s.request}>This portfolio’s own preview had this bug. Here is its fix, retold as the loop HSTACK is written to ask for.</p>
         <div className={s.walk}>
           <ol className={s.stations} aria-label="Walkthrough steps">
-            {stations.map(([name, , summary], i) => <li key={name} data-current={active === i}>
+            {stations.map(([name, , summary], i) => <li key={name} data-current={active === i} style={{ '--step-color': stepColors[i] }}>
               <button type="button" aria-pressed={active === i} onClick={() => setActive(i)}>
                 <b aria-hidden="true">0{i + 1}</b> {name}
               </button>

@@ -217,7 +217,7 @@
 }
 .notesSide { display:flex; flex-direction:column; align-items:flex-start; gap:clamp(24px,4vw,56px); padding-right:24px; }
 /* Sticky reserved station: the traveling logo rests here while the story is read. */
-.notesDock { display:block; width:clamp(44px,6vw,104px); aspect-ratio:1; position:sticky; top:30vh; }
+.notesDock { display:block; width:clamp(120px,13vw,200px); aspect-ratio:1; position:sticky; top:28vh; }
 .night h2 { font-family:var(--display); font-size:clamp(42px,6vw,108px); line-height:.97; letter-spacing:-.058em; font-weight:800; }
 .notes p { margin:24px 0; color:var(--mist); font-size:clamp(16px,1.36vw,21px); line-height:1.5; max-width:37em; }
 .storyLinks { display:flex; flex-wrap:wrap; gap:0 24px; margin-top:28px; }

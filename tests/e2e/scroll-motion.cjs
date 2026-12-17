@@ -52,6 +52,10 @@ async function check(browser) {
 }
 
 ;(async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_EXECUTABLE })
+  // The motion case needs WebGL. Headless Chrome otherwise uses the static logo.
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_EXECUTABLE,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  })
   try { await check(browser) } finally { await browser.close() }
 })().catch(error => { console.error(error); process.exitCode = 1 })

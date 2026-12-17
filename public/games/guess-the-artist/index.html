@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Song vs Real Song</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#121212;
+  --surface:#1e1e1e;
+  --surface-hover:#2a2a2a;
+  --border:#2e2e2e;
+  --text:#f0ede5;
+  --text-secondary:#8a8680;
+  --accent:#d4a853;
+  --accent-dim:#a07e3e;
+  --accent-glow:rgba(212,168,83,.12);
+  --success:#5cb85c;
+  --success-bg:rgba(92,184,92,.1);
+  --error:#d9534f;
+  --error-bg:rgba(217,83,79,.1);
+  --orange:#e0863a;
+  --radius:16px;
+  --radius-sm:10px;
+  --radius-xs:6px;
+  --font:'Space Grotesk',system-ui,sans-serif;
+  --ease: cubic-bezier(.22,1,.36,1);
+  --ease-out: cubic-bezier(0,0,.2,1)
+}
+html{font-size:16px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  line-height:1.5
+}
+.hidden{display:none!important}
+.screen{width:100%;max-width:640px;margin:0 auto}
+.screen:not(.hidden){animation:rise .45s var(--ease-out)}
+
+@keyframes rise{
+  from{opacity:0;transform:translateY(20px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes scaleIn{
+  from{opacity:0;transform:scale(.95)}
+  to{opacity:1;transform:scale(1)}
+}
+@keyframes shimmer{
+  0%{background-position:-200% 0}
+  100%{background-position:200% 0}
+}
+
+/* ===== WELCOME ===== */
+.welcome{text-align:center}
+.welcome-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 14px;
+  border-radius:100px;
+  background:var(--accent-glow);
+  border:1px solid var(--accent-dim);
+  color:var(--accent);
+  font-size:12px;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  margin-bottom:24px
+}
+.welcome h1{
+  font-size:34px;
+  font-weight:700;
+  letter-spacing:-.025em;
+  line-height:1.15;
+  margin-bottom:12px
+}
+.welcome h1 span{color:var(--accent)}
+.welcome .subtitle{
+  color:var(--text-secondary);
+  font-size:15px;
+  line-height:1.6;
+  max-width:460px;
+  margin:0 auto 36px
+}
+.welcome-steps{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin-bottom:36px;
+  text-align:left
+}
+.welcome-step{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:14px 18px;
+  background:rgba(255,255,255,.03);
+  border-radius:var(--radius-sm);
+  font-size:14px;
+  color:var(--text-secondary);
+  line-height:1.4
+}
+.welcome-step .ws-num{
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  background:var(--surface-hover);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:12px;
+  font-weight:700;
+  color:var(--text);
+  flex-shrink:0
+}
+
+/* ===== BUTTONS ===== */
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:15px 36px;
+  border:none;
+  border-radius:var(--radius-sm);
+  font-family:var(--font);
+  font-size:15px;
+  font-weight:600;
+  cursor:pointer;
+  transition:all .25s var(--ease);
+  text-decoration:none;
+  position:relative;
+  overflow:hidden
+}
+.btn::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  opacity:0;
+  transition:opacity .25s;
+  background:linear-gradient(120deg,transparent,rgba(255,255,255,.06),transparent)
+}
+.btn:hover::after{opacity:1}
+.btn-primary{
+  background:var(--accent);
+  color:#121212
+}
+.btn-primary:hover{background:#c49a48;transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(0)}
+.btn-secondary{
+  background:var(--surface);
+  border:1px solid var(--border);
+  color:var(--text)
+}
+.btn-secondary:hover{background:var(--surface-hover);border-color:var(--text-secondary)}
+.btn-full{width:100%}
+.btn-large{padding:17px 40px;font-size:16px}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none!important}
+.btn:disabled::after{display:none}
+
+/* ===== QUESTION ===== */
+.q-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:28px
+}
+q-progress{
+  font-size:12px;
+  font-weight:600;
+  color:var(--text-secondary);
+  text-transform:uppercase;
+  letter-spacing:.08em
+}
+.q-timer{
+  font-family:var(--font);
+  font-size:13px;
+  font-weight:600;
+  color:var(--text-secondary);
+  font-variant-numeric:tabular-nums
+}
+.q-prompt{
+  text-align:center;
+  margin-bottom:28px
+}
+.q-prompt .qp-label{
+  font-size:12px;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  color:var(--text-secondary);
+  margin-bottom:6px
+}
+.q-prompt .qp-text{
+  font-size:20px;
+  font-weight:600;
+  letter-spacing:-.01em
+}
+
+/* Audio */
+.audio-wrap{
+  background:rgba(0,0,0,.3);
+  border-radius:var(--radius);
+  padding:24px;
+  margin-bottom:24px;
+  border:1px solid var(--border)
+}
+.audio-wrap audio{width:100%;display:block;height:44px}
+.audio-wrap audio::-webkit-media-controls-panel{background:var(--surface)}
+.replay-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  width:100%;
+  margin-top:10px;
+  padding:10px;
+  border:1px dashed var(--border);
+  border-radius:var(--radius-xs);
+  background:transparent;
+  color:var(--text-secondary);
+  font-family:var(--font);
+  font-size:13px;
+  cursor:pointer;
+  transition:.2s var(--ease)
+}
+.replay-btn:hover{border-color:var(--accent);color:var(--accent);border-style:solid}
+.replay-btn:disabled{opacity:.3;cursor:not-allowed}
+
+/* Options */
+.q-options{display:flex;gap:12px;margin-bottom:24px}
+.opt-btn{
+  flex:1;
+  padding:22px;
+  border:2px solid var(--border);
+  border-radius:var(--radius);
+  background:transparent;
+  color:var(--text);
+  font-family:var(--font);
+  font-size:18px;
+  font-weight:600;
+  cursor:pointer;
+  transition:all .25s var(--ease);
+  text-align:center;
+  position:relative
+}
+.opt-btn:hover{border-color:var(--text-secondary);background:rgba(255,255,255,.03)}
+.opt-btn.sel-ai{border-color:var(--accent);background:var(--accent-glow);color:var(--accent)}
+.opt-btn.sel-real{border-color:var(--success);background:var(--success-bg);color:var(--success)}
+.opt-btn .opt-icon{display:block;font-size:28px;margin-bottom:4px}
+
+/* ===== RESULT ===== */
+.result{text-align:center}
+.result-icon{font-size:52px;margin-bottom:8px;display:block}
+.result-verdict{font-size:26px;font-weight:700;margin-bottom:2px;letter-spacing:-.01em}
+.result-answer{font-size:14px;color:var(--text-secondary);margin-bottom:24px}
+
+/* Album art */
+.result-art{
+  width:140px;height:140px;
+  border-radius:var(--radius-sm);
+  margin:0 auto 20px;
+  background:var(--surface-hover);
+  overflow:hidden;
+  position:relative;
+  box-shadow:0 8px 32px rgba(0,0,0,.4)
+}
+.result-art img{width:100%;height:100%;object-fit:cover;display:block}
+.result-art .art-placeholder{
+  width:100%;height:100%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:40px;color:var(--text-secondary);
+  background:linear-gradient(135deg,var(--surface),var(--surface-hover))
+}
+
+.result-info{
+  text-align:left;
+  background:rgba(0,0,0,.2);
+  border-radius:var(--radius-sm);
+  padding:18px 22px;
+  margin-bottom:20px
+}
+.result-info .ri-row{
+  display:flex;justify-content:space-between;
+  padding:5px 0;font-size:14px;gap:16px
+}
+.result-info .ri-label{color:var(--text-secondary);white-space:nowrap}
+.result-info .ri-value{font-weight:500;text-align:right;word-break:break-word}
+.result-info .ri-div{border-top:1px solid var(--border);margin:8px 0}
+
+.suno-link{color:var(--accent);text-decoration:none;font-weight:600;transition:.2s}
+.suno-link:hover{color:#c49a48;text-decoration:underline}
+
+.copyright-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:8px 14px;
+  border-radius:var(--radius-xs);
+  background:var(--error-bg);
+  border:1px solid rgba(217,83,79,.25);
+  font-size:12px;
+  color:var(--error);
+  font-weight:500;
+  margin-bottom:20px
+}
+
+.result-score{font-size:14px;color:var(--text-secondary);margin-bottom:24px}
+.result-score strong{color:var(--text)}
+
+/* ===== FINAL ===== */
+.final{text-align:center}
+.final-label{
+  font-size:11px;font-weight:600;
+  text-transform:uppercase;letter-spacing:.1em;
+  color:var(--text-secondary);margin-bottom:4px
+}
+.final-score{
+  font-size:72px;font-weight:700;
+  letter-spacing:-.035em;line-height:1;
+  margin-bottom:2px
+}
+.final-pct{
+  font-size:26px;font-weight:600;
+  color:var(--text-secondary);margin-bottom:32px
+}
+
+/* Gauge */
+.gauge-wrap{margin-bottom:36px}
+.gauge-track{
+  height:6px;border-radius:3px;
+  background:rgba(255,255,255,.06);
+  overflow:hidden;position:relative;margin-bottom:8px
+}
+.gauge-fill{
+  height:100%;border-radius:3px;
+  transition:width 1.2s var(--ease-out);
+  width:0%
+}
+.gauge-fill.g-red{background:var(--error)}
+.gauge-fill.g-orange{background:var(--orange)}
+.gauge-fill.g-green{background:var(--success)}
+.gauge-labels{
+  display:flex;justify-content:space-between;
+  font-size:12px;color:var(--text-secondary)
+}
+.gauge-labels .gl-status{font-weight:600;color:var(--text)}
+
+/* Stats grid */
+.final-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:10px;margin-bottom:28px
+}
+.fg-cell{
+  background:rgba(0,0,0,.25);
+  border-radius:var(--radius-sm);
+  padding:18px 12px;text-align:center
+}
+.fg-cell .fg-num{
+  font-size:30px;font-weight:700;line-height:1;margin-bottom:3px
+}
+.fg-cell .fg-lbl{
+  font-size:11px;color:var(--text-secondary);
+  text-transform:uppercase;letter-spacing:.06em
+}
+.fg-cell .fg-num.c-green{color:var(--success)}
+.fg-cell .fg-num.c-red{color:var(--error)}
+.fg-cell .fg-num.c-accent{color:var(--accent)}
+
+/* Type stats */
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:28px}
+.tg-card{
+  background:rgba(0,0,0,.2);border-radius:var(--radius-sm);padding:16px;text-align:center
+}
+.tg-card .tg-icon{font-size:24px;margin-bottom:4px}
+.tg-card .tg-label{font-size:12px;color:var(--text-secondary);margin-bottom:2px}
+.tg-card .tg-value{font-size:16px;font-weight:600}
+
+/* Answer review grid */
+.answers-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:28px
+}
+.ag-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:var(--radius-xs);
+  font-size:12px;text-align:left;min-width:0
+}
+.ag-item.correct{background:var(--success-bg)}
+.ag-item.incorrect{background:var(--error-bg)}
+.ag-item .ag-icon{font-size:14px;width:18px;text-align:center;flex-shrink:0}
+.ag-item .ag-title{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag-item .ag-type{font-size:10px;color:var(--text-secondary);flex-shrink:0}
+.ag-play-btn{
+  width:28px;height:28px;border:none;border-radius:50%;
+  background:var(--accent-glow);color:var(--accent);
+  font-size:12px;cursor:pointer;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  transition:.2s var(--ease);line-height:1
+}
+.ag-play-btn:hover{background:var(--accent);color:#121212}
+.ag-play-btn.playing{background:var(--accent);color:#121212}
+.ag-thumb{width:28px;height:28px;border-radius:4px;overflow:hidden;flex-shrink:0;background:var(--surface-hover)}
+.ag-thumb img{width:100%;height:100%;object-fit:cover}
+.ag-thumb .ag-tp{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:14px}
+
+/* Analysis */
+.analysis-box{
+  padding:24px;margin-bottom:28px;
+  background:rgba(0,0,0,.2);
+  border-radius:var(--radius);
+  border:1px solid var(--border)
+}
+.analysis-box p{font-size:15px;line-height:1.7;color:var(--text-secondary)}
+.analysis-box strong{color:var(--text)}
+
+/* Reflection */
+.reflect{margin-bottom:28px}
+.reflect h3{
+  font-size:18px;font-weight:600;
+  text-align:center;margin-bottom:18px;
+  letter-spacing:-.01em
+}
+.reflect-grid{display:flex;flex-direction:column;gap:8px}
+.rc{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:14px 16px;
+  background:rgba(0,0,0,.15);
+  border-radius:var(--radius-xs);
+  text-align:left;
+  transition:.2s var(--ease)
+}
+.rc:hover{background:rgba(0,0,0,.25)}
+.rc .rc-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.rc .rc-text{font-size:13px;line-height:1.5;color:var(--text-secondary)}
+
+/* Copyright cases */
+.cs-wrap{margin-bottom:24px}
+.cs-wrap h3{
+  font-size:16px;font-weight:600;margin-bottom:14px;text-align:center;letter-spacing:-.01em
+}
+.cs-card{
+  background:rgba(0,0,0,.15);border-radius:var(--radius-sm);padding:18px;margin-bottom:10px
+}
+.cs-card .cs-title{font-weight:600;font-size:14px;margin-bottom:2px}
+.cs-card .cs-note{font-size:12px;color:var(--text-secondary);margin-bottom:12px}
+.cs-card audio{width:100%;height:40px}
+.cs-card audio::-webkit-media-controls-panel{background:var(--surface)}
+
+/* Responsive */
+@media(max-width:540px){
+  body{padding:12px}
+  .welcome h1{font-size:26px}
+  .final-score{font-size:52px}
+  .answers-grid{grid-template-columns:1fr}
+  .type-grid{grid-template-columns:1fr}
+  .q-options{flex-direction:column}
+  .final-grid{grid-template-columns:repeat(3,1fr)}
+  .result-art{width:100px;height:100px}
+}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* Audio player styling */
+audio{filter:sepia(.3) hue-rotate(300deg) saturate(.7);border-radius:6px}
+
+/* Guess the Artist link */
+.guess-link{
+  position:fixed;
+  bottom:24px;
+  right:24px;
+  width:52px;
+  height:52px;
+  border-radius:50%;
+  background:var(--accent);
+  color:#121212;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:22px;
+  text-decoration:none;
+  box-shadow:0 4px 16px rgba(212,168,83,.3);
+  transition:all .25s var(--ease);
+  z-index:100
+}
+.guess-link:hover{transform:scale(1.1) translateY(-2px);box-shadow:0 6px 24px rgba(212,168,83,.45)}
+.guess-link span{font-size:10px;position:absolute;bottom:-18px;color:var(--text-secondary);white-space:nowrap;font-weight:500}
+.github-link{left:24px;right:auto}
+@media(max-width:540px){.guess-link{width:44px;height:44px;font-size:18px;bottom:16px;right:16px}.github-link{left:16px;right:auto}}
+</style>
+</head>
+<body>
+
+<a href="https://github.com/EnzoVezzaro/AI-Suno-vs-Song" class="guess-link github-link" target="_blank" rel="noopener" title="GitHub"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg><span>GitHub</span></a>
+<a href="/guess-the-artist.html" class="guess-link" title="Guess the Artist">&#9835;<span>Guess the Artist</span></a>
+
+<!-- WELCOME -->
+<div id="welcome" class="screen welcome">
+  <div class="welcome-badge">&#9835; Interactive Quiz</div>
+  <h1>AI Song <span>vs</span> Real Song</h1>
+  <p class="subtitle">&iquest;Puedes distinguir la m&uacute;sica creada por inteligencia artificial de la hecha por artistas humanos?</p>
+  <div class="welcome-steps">
+    <div class="welcome-step"><span class="ws-num">1</span> Escuchar&aacute;s 20 canciones al azar</div>
+    <div class="welcome-step"><span class="ws-num">2</span> Decide si cada una es <strong>IA</strong> o <strong>Real</strong></div>
+    <div class="welcome-step"><span class="ws-num">3</span> Descubre tu puntuaci&oacute;n y explora los casos de copyright</div>
+  </div>
+  <button class="btn btn-primary btn-large btn-full" onclick="startQuiz()">Comenzar</button>
+</div>
+
+<!-- QUESTION -->
+<div id="question" class="screen hidden">
+  <div class="q-header">
+    <span class="q-progress" id="qProgress">Pregunta 1 / 20</span>
+    <span class="q-timer" id="qTimer">0s</span>
+  </div>
+  <div class="q-prompt">
+    <div class="qp-label">Escucha la canci&oacute;n</div>
+    <div class="qp-text">&iquest;Es IA o Real?</div>
+  </div>
+  <div class="audio-wrap">
+    <audio id="qAudio" controls preload="auto"></audio>
+    <button class="replay-btn" onclick="replayAudio()">&#8635; Repetir <span id="replayCount">(3)</span></button>
+  </div>
+  <div class="q-options">
+    <button class="opt-btn" id="optAI" onclick="selectOption('AI')"><span class="opt-icon">&#129302;</span>IA</button>
+    <button class="opt-btn" id="optReal" onclick="selectOption('REAL')"><span class="opt-icon">&#127925;</span>Real</button>
+  </div>
+  <button class="btn btn-primary btn-full" id="confirmBtn" disabled onclick="confirmAnswer()">Confirmar</button>
+</div>
+
+<!-- RESULT -->
+<div id="result" class="screen hidden">
+  <div class="result">
+    <span class="result-icon" id="rIcon">&#10004;</span>
+    <div class="result-verdict" id="rVerdict">&#10004; Correcto</div>
+    <div class="result-answer" id="rAnswer">Era: REAL</div>
+    <div class="result-art" id="rArt"><div class="art-placeholder">&#127925;</div></div>
+    <div id="rCopyright" class="copyright-badge hidden">&#9888; Posible problema de copyright</div>
+    <div class="result-info" id="rDetails"></div>
+    <div class="result-score" id="rScore">Puntaje: <strong>1 / 1</strong></div>
+  </div>
+  <button class="btn btn-primary btn-full" onclick="nextQuestion()">Siguiente</button>
+</div>
+
+<!-- FINAL -->
+<div id="final" class="screen hidden">
+  <div class="final">
+    <div class="final-label">Resultado Final</div>
+    <div class="final-score" id="fScore">15 / 20</div>
+    <div class="final-pct" id="fPercent">75%</div>
+    <div class="gauge-wrap">
+      <div class="gauge-track"><div class="gauge-fill" id="fGauge"></div></div>
+      <div class="gauge-labels"><span>0%</span><span class="gl-status" id="fStatus">Aprobado</span><span>100%</span></div>
+    </div>
+    <div class="final-grid">
+      <div class="fg-cell"><div class="fg-num c-green" id="fCorrect">0</div><div class="fg-lbl">Correctas</div></div>
+      <div class="fg-cell"><div class="fg-num c-red" id="fIncorrect">0</div><div class="fg-lbl">Incorrectas</div></div>
+      <div class="fg-cell"><div class="fg-num c-accent" id="fTime">0s</div><div class="fg-lbl">Tiempo</div></div>
+    </div>
+    <div class="type-grid hidden" id="typeStats"></div>
+    <div class="answers-grid" id="answersReview"></div>
+    <div class="analysis-box" id="fAnalysis"></div>
+    <div class="reflect" id="reflection"></div>
+    <div id="copyrightCases"></div>
+    <button class="btn btn-secondary btn-full" onclick="resetQuiz()">Volver a jugar</button>
+  </div>
+</div>
+
+<script>
+// ===== HELPERS =====
+function esc(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function fmtTime(sec){const m=Math.floor(sec/60),s=Math.floor(sec%60);return m>0?`${m}m ${s}s`:`${s}s`}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden')}
+
+// ===== SUNO HELPERS =====
+const SUNO_CLIP_API = 'https://studio-api-prod.suno.com/api/clip/'
+
+function sunoIdFromFile(file) {
+  const m = file.match(/suno-([a-f0-9-]+)\.mp3/i)
+  return m ? m[1] : null
+}
+
+function sunoUrl(id) { return `https://suno.com/song/${id}` }
+function sunoImage(id) { return `https://cdn2.suno.ai/image_large_${id}.jpeg` }
+
+// ===== ALBUM ART CACHE =====
+const artCache = new Map()
+const sunoInfoCache = new Map()
+
+async function fetchAlbumArt(artist, title) {
+  const key = `${artist}|${title}`
+  if (artCache.has(key)) return artCache.get(key)
+  try {
+    const q = encodeURIComponent(`${artist} ${title}`)
+    const r = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=1&country=us`)
+    const d = await r.json()
+    if (d.results && d.results[0]) {
+      const url = d.results[0].artworkUrl100.replace('100x100', '300x300')
+      artCache.set(key, url)
+      return url
+    }
+  } catch(e) {}
+  artCache.set(key, null)
+  return null
+}
+
+async function fetchSunoInfo(song) {
+  const sid = sunoIdFromFile(song.file)
+  if (!sid) return null
+  if (sunoInfoCache.has(sid)) return sunoInfoCache.get(sid)
+  try {
+    const r = await fetch(SUNO_CLIP_API + sid)
+    const d = await r.json()
+    const info = {
+      title: d.title,
+      artist: d.display_name || d.handle || 'Suno AI',
+      imageUrl: d.image_large_url || sunoImage(sid),
+      tags: d.metadata?.tags || '',
+      prompt: d.metadata?.prompt || '',
+      model: d.model_name || 'Suno AI',
+      sunoId: sid
+    }
+    sunoInfoCache.set(sid, info)
+    return info
+  } catch(e) {
+    sunoInfoCache.set(sid, null)
+    return null
+  }
+}
+
+function renderArt(container, song) {
+  const div = document.getElementById(container)
+  if (!div) return
+  if (song.type === 'REAL') {
+    div.innerHTML = '<div class="art-placeholder">&#127925;</div>'
+    fetchAlbumArt(song.artist, song.title).then(url => {
+      if (url) div.innerHTML = `<img src="${url}" alt="${esc(song.title)}" loading="lazy">`
+    })
+  } else {
+    const sid = sunoIdFromFile(song.file)
+    if (sid) {
+      div.innerHTML = `<img src="${sunoImage(sid)}" alt="" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'art-placeholder\\'>\\u{1F916}</div>'">`
+    } else {
+      div.innerHTML = '<div class="art-placeholder">&#129302;</div>'
+    }
+  }
+}
+
+function renderArtThumb(container, song) {
+  const d = document.getElementById(container)
+  if (!d) return
+  if (song.type === 'REAL') {
+    d.innerHTML = '<div class="ag-tp">🎵</div>'
+    fetchAlbumArt(song.artist, song.title).then(url => {
+      if (url) d.innerHTML = `<img src="${url}" alt="${esc(song.title)}" loading="lazy">`
+    })
+  } else {
+    const sid = sunoIdFromFile(song.file)
+    if (sid) {
+      d.innerHTML = '<div class="ag-tp">🤖</div>'
+      fetchSunoInfo(song).then(info => {
+        if (info?.imageUrl) d.innerHTML = `<img src="${info.imageUrl}" alt="${esc(info.title)}" loading="lazy">`
+      })
+    } else {
+      d.innerHTML = '<div class="ag-tp">🤖</div>'
+    }
+  }
+}
+
+// ===== SONG DATABASE =====
+const SONGS = [
+{id:"ai-c1",file:"AI/!!! suno-20b154a3-63cc-40d7-a62d-3ef8af84170c.mp3",title:"Unknown Generation (Copyright Case 1)",artist:"Suno AI",type:"AI",model:"Suno AI",copyrightIssue:true,copyrightNote:"Posible similitud con obra protegida"},
+{id:"ai-c2",file:"AI/!!! suno-e564036f-7eb8-4f9e-b23f-79c6f13adea2.mp3",title:"Unknown Generation (Copyright Case 2)",artist:"Suno AI",type:"AI",model:"Suno AI",copyrightIssue:true,copyrightNote:"Posible similitud con obra protegida"},
+{id:"ai-c3",file:"AI/!!!-suno-fa302946-7ea9-4b35-a951-c16bb9b332c9.mp3",title:"Unknown Generation (Copyright Case 3)",artist:"Suno AI",type:"AI",model:"Suno AI",copyrightIssue:true,copyrightNote:"Posible similitud con obra protegida"},
+{id:"ai-cover1",file:"AI/Eminem - Without Me (1950's Motown Soul Al Cover) [BEST VERSION].mp3",title:"Without Me (1950s Motown Soul AI Cover)",artist:"Eminem",type:"AI",model:"Suno AI",prompt:"1950s Motown soul cover of Without Me",copyrightIssue:true,copyrightNote:"Cover de una obra protegida"},
+{id:"ai-cover2",file:"AI/In Da Club - 1950's Soul Version.mp3",title:"In Da Club (1950s Soul Version)",artist:"50 Cent",type:"AI",model:"Suno AI",prompt:"1950s soul version of In Da Club",copyrightIssue:true,copyrightNote:"Cover de una obra protegida"},
+{id:"ai01",file:"AI/suno-09a3e27c-281d-43c2-967d-9f39f109fb86.mp3",title:"Echoes of Tomorrow",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai02",file:"AI/suno-0b8ee8fd-81f3-49ec-9d78-df5ce4fe94a2.mp3",title:"Neon Lights",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai03",file:"AI/suno-2fb4a30d-9a0c-4568-b493-293e57ec79c4.mp3",title:"Digital Dreams",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai04",file:"AI/suno-3079c46d-b513-4bc8-9fc7-27d24dda5a19.mp3",title:"Synthetic Soul",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai05",file:"AI/suno-37f3b021-0ca7-40c7-8ae3-8888e3db4332.mp3",title:"Velocity",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai06",file:"AI/suno-420e0a0f-8e2b-45bc-8751-188a53a894dd.mp3",title:"Midnight Signal",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai07",file:"AI/suno-51566d0b-a3cf-4137-be5c-73a7507f8747.mp3",title:"Pixel Rain",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai08",file:"AI/suno-54bbcd0a-04da-48ce-9c1f-19db645116bf.mp3",title:"Ghost Frequencies",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai09",file:"AI/suno-579c4b11-865c-4b62-982f-aa10622fa6ec.mp3",title:"Binary Sunset",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai10",file:"AI/suno-63e3070a-361e-4bca-b4d4-8ee7b91524e6.mp3",title:"Crystal Waves",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai11",file:"AI/suno-8cbf481c-ee60-4ac0-b2a1-e07e77184eae.mp3",title:"Hollow Moon",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai12",file:"AI/suno-905f7ec3-ed2a-4083-86b7-4f24e4de8077.mp3",title:"Electric Dust",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai13",file:"AI/suno-9a17f216-ec4d-4336-a788-124c3d3aa29e.mp3",title:"Solar Drift",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai14",file:"AI/suno-9eabb69e-6ad5-43cd-97f6-3c858ab0c2bb.mp3",title:"Phantom Frequency",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai15",file:"AI/suno-ab4211a2-43e5-44d3-8306-142183bac765.mp3",title:"Wired",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai16",file:"AI/suno-ac112d60-05b5-4195-9275-4cd277d88271.mp3",title:"Chrome Heart",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai17",file:"AI/suno-ae57df4d-40ba-46bc-94c8-6a0c018ae90a.mp3",title:"Fade to Code",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai18",file:"AI/suno-b578d029-cc8b-4787-9a18-5ffe92c9a7a2.mp3",title:"Quantum",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai19",file:"AI/suno-b7a02309-8039-4ced-ae8f-632f95d3d32a.mp3",title:"Starlight Engine",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai20",file:"AI/suno-bd2a325a-4d05-4f6e-a314-30482f10a5bb.mp3",title:"Zero Gravity",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai21",file:"AI/suno-ce7b1c5d-c424-4907-8d6f-30ea0a394643.mp3",title:"Data Stream",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai22",file:"AI/suno-dd7dee6a-3e6f-4811-a43e-47346b55c298.mp3",title:"Autumn Code",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai23",file:"AI/suno-ea942263-4462-4d5d-af1a-13ce75e93007.mp3",title:"Latent Space",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"ai24",file:"AI/suno-f4a57fe0-7218-42da-9884-738b28458d1c.mp3",title:"Afterglow",artist:"Suno AI",type:"AI",model:"Suno AI"},
+{id:"real-c1",file:"Real/!!! Michael Jackson - Billie Jean (Official Video).mp3",title:"Billie Jean",artist:"Michael Jackson",type:"REAL",year:1983,album:"Thriller",copyrightIssue:true,copyrightNote:"Casos de IA han generado versiones similares"},
+{id:"real-c2",file:"Real/!!! Queen - Bohemian Rhapsody (Live Aid 1985).mp3",title:"Bohemian Rhapsody (Live Aid 1985)",artist:"Queen",type:"REAL",year:1975,album:"A Night at the Opera",copyrightIssue:true,copyrightNote:"Obra ic\u00f3nica replicada por sistemas de IA"},
+{id:"real01",file:"Real/1-05 quien te riza el pelo.mp3",title:"Quien Te Riza el Pelo",artist:"Jarabe de Palo",type:"REAL",year:2001,album:"De Vuelta y Vuelta"},
+{id:"real02",file:"Real/A Tribe Called Quest - We The People.... (Official Video).mp3",title:"We The People...",artist:"A Tribe Called Quest",type:"REAL",year:2016,album:"We Got It from Here... Thank You 4 Your Service"},
+{id:"real03",file:"Real/Alejandro Sanz - Amiga Mia (videoclip oficial).mp3",title:"Amiga M\u00eda",artist:"Alejandro Sanz",type:"REAL",year:1995,album:"\u00cddolos"},
+{id:"real04",file:"Real/Amor De Pobre.mp3",title:"Amor de Pobre",artist:"Eddie Santiago",type:"REAL"},
+{id:"real05",file:"Real/Bruno Mars - Talking To The Moon (Official Lyric Video).mp3",title:"Talking to the Moon",artist:"Bruno Mars",type:"REAL",year:2010,album:"Doo-Wops & Hooligans"},
+{id:"real06",file:"Real/Bruno Mars - The Lazy Song (Official Music Video).mp3",title:"The Lazy Song",artist:"Bruno Mars",type:"REAL",year:2010,album:"Doo-Wops & Hooligans"},
+{id:"real07",file:"Real/Connor Price & Killa - Violet (Official Performance Video).mp3",title:"Violet",artist:"Connor Price & Killa",type:"REAL"},
+{id:"real08",file:"Real/Connor Price, Nic D & GRAHAM - East Coast (Official Video).mp3",title:"East Coast",artist:"Connor Price, Nic D & GRAHAM",type:"REAL"},
+{id:"real09",file:"Real/Cristian - No Hace Falta.mp3",title:"No Hace Falta",artist:"Cristian",type:"REAL"},
+{id:"real10",file:"Real/Ed Sheeran - Don't [Official Music Video].mp3",title:"Don't",artist:"Ed Sheeran",type:"REAL",year:2014,album:"x"},
+{id:"real11",file:"Real/Ed Sheeran - Perfect Symphony [with Andrea Bocelli] (Official Music Video).mp3",title:"Perfect Symphony",artist:"Ed Sheeran feat. Andrea Bocelli",type:"REAL",year:2017,album:"\u00f7"},
+{id:"real12",file:"Real/Gorillaz - Clint Eastwood (Official Video).mp3",title:"Clint Eastwood",artist:"Gorillaz",type:"REAL",year:2001,album:"Gorillaz"},
+{id:"real13",file:"Real/Grupo Niche - Un Día Después (Video Oficial).mp3",title:"Un D\u00eda Despu\u00e9s",artist:"Grupo Niche",type:"REAL"},
+{id:"real14",file:"Real/In The End [Official HD Music Video] - Linkin Park.mp3",title:"In the End",artist:"Linkin Park",type:"REAL",year:2000,album:"Hybrid Theory"},
+{id:"real15",file:"Real/Ivy Queen - La Vida Es Así (Video Oficial).mp3",title:"La Vida Es As\u00ed",artist:"Ivy Queen",type:"REAL"},
+{id:"real16",file:"Real/Jarabe de Palo - La Flaca (Letra)   La canción que nunca pasa de moda.mp3",title:"La Flaca",artist:"Jarabe de Palo",type:"REAL",year:1996,album:"La Flaca"},
+{id:"real17",file:"Real/LA BOMBA- Jump.mp3",title:"Jump",artist:"LA BOMBA",type:"REAL"},
+{id:"real18",file:"Real/Luciano Pavarotti - La Donna È Mobile (Rigoletto).mp3",title:"La Donna \u00c8 Mobile",artist:"Luciano Pavarotti",type:"REAL",year:1851,album:"Rigoletto (Verdi)"},
+{id:"real19",file:"Real/Lukas Graham - 7 Years [Official Music Video].mp3",title:"7 Years",artist:"Lukas Graham",type:"REAL",year:2015,album:"Lukas Graham (Blue Album)"},
+{id:"real20",file:"Real/Nirvana - Smells Like Teen Spirit (Official Music Video).mp3",title:"Smells Like Teen Spirit",artist:"Nirvana",type:"REAL",year:1991,album:"Nevermind"},
+{id:"real21",file:"Real/Pharrell Williams - Happy (Official Video).mp3",title:"Happy",artist:"Pharrell Williams",type:"REAL",year:2013,album:"G I R L"},
+{id:"real22",file:"Real/Red Hot Chili Peppers - Californication (Official Music Video) [HD UPGRADE].mp3",title:"Californication",artist:"Red Hot Chili Peppers",type:"REAL",year:1999,album:"Californication"},
+{id:"real23",file:"Real/System Of A Down - Chop Suey! (Official HD Video).mp3",title:"Chop Suey!",artist:"System of a Down",type:"REAL",year:2001,album:"Toxicity"},
+{id:"real24",file:"Real/Teddy Swims - Lose Control (The Village Sessions).mp3",title:"Lose Control",artist:"Teddy Swims",type:"REAL",year:2023,album:"Lose Control"},
+{id:"real25",file:"Real/playero 37   Daddy Yankee.mp3",title:"Playero 37",artist:"Daddy Yankee",type:"REAL",year:1994},
+];
+
+// ===== STATE =====
+const TOTAL_QS = 20
+let quiz = null
+let audioEl = document.getElementById('qAudio')
+let replayRemaining = 3
+let selectedOption = null
+let answerLocked = false
+let timerInterval = null
+let questionStartTime = 0
+
+function startQuiz(){
+  const ai = shuffle(SONGS.filter(s=>s.type==='AI')).slice(0,TOTAL_QS/2)
+  const real = shuffle(SONGS.filter(s=>s.type==='REAL')).slice(0,TOTAL_QS/2)
+  quiz = {songs:shuffle([...ai,...real]),currentIdx:0,answers:[],startTime:Date.now()}
+  showQuestion()
+}
+
+function showQuestion(){
+  showScreen('question')
+  answerLocked=false;selectedOption=null;replayRemaining=3
+  const idx=quiz.currentIdx
+  document.getElementById('qProgress').textContent=`Pregunta ${idx+1} / ${quiz.songs.length}`
+  document.getElementById('confirmBtn').disabled=true
+  document.getElementById('optAI').className='opt-btn'
+  document.getElementById('optReal').className='opt-btn'
+  audioEl.src=quiz.songs[idx].file.split('/').map(s=>encodeURIComponent(s)).join('/')
+  audioEl.load()
+  document.getElementById('replayCount').textContent='(3)'
+  questionStartTime=Date.now()
+  if(timerInterval)clearInterval(timerInterval)
+  timerInterval=setInterval(()=>{
+    document.getElementById('qTimer').textContent=fmtTime(Math.floor((Date.now()-questionStartTime)/1000))
+  },200)
+}
+
+function replayAudio(){
+  if(replayRemaining<=0)return
+  replayRemaining--
+  document.getElementById('replayCount').textContent=`(${replayRemaining})`
+  audioEl.currentTime=0
+  audioEl.play()
+}
+
+function selectOption(opt){
+  if(answerLocked)return
+  selectedOption=opt
+  document.getElementById('optAI').className=`opt-btn${opt==='AI'?' sel-ai':''}`
+  document.getElementById('optReal').className=`opt-btn${opt==='REAL'?' sel-real':''}`
+  document.getElementById('confirmBtn').disabled=false
+}
+
+function confirmAnswer(){
+  if(!selectedOption||answerLocked)return
+  answerLocked=true
+  if(timerInterval)clearInterval(timerInterval)
+  const song=quiz.songs[quiz.currentIdx]
+  const correct=selectedOption===song.type
+  const elapsed=Math.floor((Date.now()-questionStartTime)/1000)
+  quiz.answers.push({id:song.id,file:song.file,answer:selectedOption,correctAnswer:song.type,correct,elapsedTime:elapsed,timestamp:new Date().toISOString()})
+  showResult(song,correct)
+}
+
+function showResult(song,correct){
+  showScreen('result')
+  const icon=correct?'✔':'✘'
+  const verdict=correct?'Correcto':'Incorrecto'
+  const color=correct?'var(--success)':'var(--error)'
+  document.getElementById('rIcon').textContent=icon
+  document.getElementById('rIcon').style.color=color
+  document.getElementById('rVerdict').textContent=`${icon} ${verdict}`
+  document.getElementById('rVerdict').style.color=color
+  const ti=song.type==='REAL'?'🎵':'🤖'
+  document.getElementById('rAnswer').textContent=`Era: ${ti} ${song.type}`
+
+  renderArt('rArt',song)
+
+  const cw=document.getElementById('rCopyright')
+  if(song.copyrightIssue){
+    cw.textContent=`⚠ ${song.copyrightNote||'Posible problema de copyright'}`
+    cw.classList.remove('hidden')
+  }else cw.classList.add('hidden')
+
+  const det=document.getElementById('rDetails')
+  let html=''
+  if(song.type==='REAL'){
+    html+=`<div class="ri-row"><span class="ri-label">Título</span><span class="ri-value">${esc(song.title)}</span></div>`
+    html+=`<div class="ri-row"><span class="ri-label">Artista</span><span class="ri-value">${esc(song.artist)}</span></div>`
+    if(song.year)html+=`<div class="ri-row"><span class="ri-label">Año</span><span class="ri-value">${song.year}</span></div>`
+    if(song.album)html+=`<div class="ri-row"><span class="ri-label">Álbum</span><span class="ri-value">${esc(song.album)}</span></div>`
+  }else{
+    const sid=sunoIdFromFile(song.file)
+    html+=`<div class="ri-row"><span class="ri-label">Título</span><span class="ri-value" id="rAiTitle">${esc(song.title)}</span></div>`
+    html+=`<div class="ri-row"><span class="ri-label">Creador</span><span class="ri-value" id="rAiArtist">${esc(song.artist)}</span></div>`
+    html+=`<div class="ri-row"><span class="ri-label">Modelo</span><span class="ri-value" id="rAiModel">${esc(song.model||'Suno AI')}</span></div>`
+    html+=`<div class="ri-row ${sid?'':'hidden'}" id="rAiTagsRow"><span class="ri-label">Estilo</span><span class="ri-value" id="rAiTags"></span></div>`
+    if(song.prompt)html+=`<div class="ri-row"><span class="ri-label">Prompt</span><span class="ri-value" id="rAiPrompt">${esc(song.prompt)}</span></div>`
+    if(sid)html+=`<div class="ri-div"></div><div class="ri-row"><span class="ri-label">Suno</span><span class="ri-value"><a href="${esc(sunoUrl(sid))}" target="_blank" rel="noopener" class="suno-link">Escuchar en Suno &#8599;</a></span></div>`
+  }
+  html+=`<div class="ri-div"></div><div class="ri-row"><span class="ri-label">Tu respuesta</span><span class="ri-value">${selectedOption==='AI'?'🤖 AI':'🎵 REAL'}</span></div>`
+  det.innerHTML=html
+
+  if(song.type==='AI'){
+    fetchSunoInfo(song).then(info=>{
+      if(!info)return
+      const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v}
+      if(info.title)set('rAiTitle',info.title)
+      if(info.artist)set('rAiArtist',info.artist)
+      if(info.model)set('rAiModel',info.model)
+      if(info.tags){set('rAiTags',info.tags);document.getElementById('rAiTagsRow')?.classList.remove('hidden')}
+      if(info.prompt)set('rAiPrompt',info.prompt)
+    })
+  }
+
+  const cc=quiz.answers.filter(a=>a.correct).length
+  document.getElementById('rScore').innerHTML=`Puntaje: <strong>${cc} / ${quiz.answers.length}</strong>`
+}
+
+function nextQuestion(){
+  quiz.currentIdx++
+  if(quiz.currentIdx>=quiz.songs.length)showFinal()
+  else showQuestion()
+}
+
+function showFinal(){
+  showScreen('final')
+  const a=quiz.answers,cc=a.filter(x=>x.correct).length,t=a.length,p=Math.round(cc/t*100),tt=Math.floor((Date.now()-quiz.startTime)/1000)
+  document.getElementById('fScore').textContent=`${cc} / ${t}`
+  document.getElementById('fPercent').textContent=`${p}%`
+  const g=document.getElementById('fGauge')
+  g.className=`gauge-fill g-${p<50?'red':p<75?'orange':'green'}`
+  requestAnimationFrame(()=>requestAnimationFrame(()=>g.style.width=`${p}%`))
+  document.getElementById('fStatus').textContent=p<50?'Reprobado':p<75?'Por poco':'Aprobado'
+  document.getElementById('fCorrect').textContent=cc
+  document.getElementById('fIncorrect').textContent=t-cc
+  document.getElementById('fTime').textContent=fmtTime(tt)
+
+  // Type stats
+  const aiA=a.filter(x=>quiz.songs.find(s=>s.id===x.id)?.type==='AI')
+  const reA=a.filter(x=>quiz.songs.find(s=>s.id===x.id)?.type==='REAL')
+  const aiC=aiA.filter(x=>x.correct).length,reC=reA.filter(x=>x.correct).length
+  const ts=document.getElementById('typeStats')
+  if(aiA.length||reA.length){
+    ts.classList.remove('hidden')
+    ts.innerHTML=`
+<div class="tg-card"><div class="tg-icon">🤖</div><div class="tg-label">Canciones IA</div><div class="tg-value">${aiC}/${aiA.length} (${aiA.length?Math.round(aiC/aiA.length*100):0}%)</div></div>
+<div class="tg-card"><div class="tg-icon">🎵</div><div class="tg-label">Canciones Reales</div><div class="tg-value">${reC}/${reA.length} (${reA.length?Math.round(reC/reA.length*100):0}%)</div></div>`
+  }
+
+  // Answers review
+  const rev=document.getElementById('answersReview')
+  let rh=''
+  a.forEach((x,i)=>{
+    const s=quiz.songs.find(s=>s.id===x.id)
+    const cn=x.correct?'correct':'incorrect'
+    const ic=x.correct?'✔':'✘'
+    const ti=s?.title||'Unknown'
+    const tp=s?.type==='AI'?'🤖':'🎵'
+    const pf=s?.file?s.file.split('/').map(p=>encodeURIComponent(p)).join('/'):''
+    rh+=`<div class="ag-item ${cn}"><span class="ag-icon">${ic}</span><span class="ag-thumb" id="athumb-${i}"><div class="ag-tp">${tp}</div></span><span class="ag-title" id="artitle-${i}">${esc(ti)}</span><button class="ag-play-btn" data-file="${esc(pf)}" data-idx="${i}" onclick="toggleReviewPlay(this)">&#9654;</button></div>`
+  })
+  rev.innerHTML=rh
+  a.forEach((x,i)=>{
+    const s=quiz.songs.find(s=>s.id===x.id)
+    if(s)renderArtThumb(`athumb-${i}`,s)
+    if(s?.type==='AI'){
+      fetchSunoInfo(s).then(info=>{
+        if(info?.title){
+          const el=document.getElementById(`artitle-${i}`)
+          if(el)el.textContent=info.title
+        }
+      })
+    }
+  })
+
+  // Analysis
+  const an=document.getElementById('fAnalysis')
+  an.innerHTML=p===100?`<p>Excelente. Lograste identificar <strong>todas</strong> las canciones. Aun así, muchos casos reales son mucho más difíciles.</p>`:
+    p>=75?`<p>Buen trabajo. Sin embargo, <strong>1 de cada 4</strong> canciones logró engañarte.</p>`:
+    `<p>La IA logró engañarte en varias ocasiones. Esto ocurre incluso prestando mucha atención.</p>`
+
+  // Reflection
+  document.getElementById('reflection').innerHTML=`
+<h3>¿Por qué importa esto?</h3>
+<div class="reflect-grid">
+<div class="rc"><span class="rc-icon">🎤</span><span class="rc-text">La IA puede generar canciones extremadamente convincentes que suenan como artistas reales.</span></div>
+<div class="rc"><span class="rc-icon">⚖</span><span class="rc-text">La similitud con artistas reales puede generar conflictos legales y disputas de derechos de autor.</span></div>
+<div class="rc"><span class="rc-icon">💰</span><span class="rc-text">¿Quién recibe el dinero cuando una IA aprende del trabajo de miles de músicos?</span></div>
+<div class="rc"><span class="rc-icon">🎹</span><span class="rc-text">¿Puede una canción creada por IA infringir copyright aunque nunca copie exactamente otra obra?</span></div>
+<div class="rc"><span class="rc-icon">🤔</span><span class="rc-text">¿Debería una IA entrenarse usando música protegida sin permiso?</span></div>
+<div class="rc"><span class="rc-icon">👥</span><span class="rc-text">¿Cómo distinguiremos entre artistas humanos y sistemas automáticos en el futuro?</span></div>
+</div>`
+
+  renderCopyright()
+}
+
+function renderCopyright(){
+  const cs=SONGS.filter(s=>s.copyrightIssue)
+  const c=document.getElementById('copyrightCases')
+  if(!cs.length){c.innerHTML='';return}
+  let h='<div style="margin-top:24px"><h3 style="font-size:16px;font-weight:600;margin-bottom:14px;text-align:center">⚠ Casos de Copyright</h3>'
+  cs.forEach((s,i)=>{
+    h+=`<div class="cs-card" id="ccard-${i}"><div class="cs-title" id="cctitle-${i}">${esc(s.title)}</div><div class="cs-note" id="ccnote-${i}">${esc(s.copyrightNote||'')}</div><audio controls preload="none" style="width:100%;height:40px"><source src="${s.file.split('/').map(x=>encodeURIComponent(x)).join('/')}" type="audio/mpeg"></audio></div>`
+  })
+  h+='</div>'
+  c.innerHTML=h
+  cs.forEach((s,i)=>{
+    if(s.type==='AI'){
+      fetchSunoInfo(s).then(info=>{
+        if(!info)return
+        const tEl=document.getElementById(`cctitle-${i}`)
+        if(tEl&&info.title)tEl.textContent=info.title
+        const nEl=document.getElementById(`ccnote-${i}`)
+        if(nEl&&info.tags)nEl.textContent=`Estilo: ${info.tags}`
+      })
+    }
+  })
+}
+
+function resetQuiz(){quiz=null;if(timerInterval)clearInterval(timerInterval);showScreen('welcome')}
+
+// ===== REVIEW PLAYER =====
+let reviewAudio=null
+let reviewCurrentBtn=null
+function toggleReviewPlay(btn){
+  const file=btn.dataset.file
+  if(!file)return
+  if(!reviewAudio){
+    reviewAudio=new Audio()
+    reviewAudio.addEventListener('ended',()=>{
+      if(reviewCurrentBtn){reviewCurrentBtn.innerHTML='&#9654;';reviewCurrentBtn.classList.remove('playing')}
+      reviewCurrentBtn=null
+    })
+  }
+  if(reviewCurrentBtn===btn){
+    if(reviewAudio.paused){
+      reviewAudio.play()
+      btn.innerHTML='⏸'
+      btn.classList.add('playing')
+    }else{
+      reviewAudio.pause()
+      btn.innerHTML='&#9654;'
+      btn.classList.remove('playing')
+    }
+    return
+  }
+  if(reviewCurrentBtn){
+    reviewCurrentBtn.innerHTML='&#9654;'
+    reviewCurrentBtn.classList.remove('playing')
+  }
+  reviewAudio.src=file
+  reviewAudio.load()
+  reviewAudio.play()
+  btn.innerHTML='⏸'
+  btn.classList.add('playing')
+  reviewCurrentBtn=btn
+}
+</script>
+</body>
+</html>

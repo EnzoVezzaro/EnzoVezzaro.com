@@ -1,5 +1,8 @@
 {
 	"homepage": "./",
+	"engines": {
+		"node": "22.x"
+	},
 	"scripts": {
 		"dev": "next",
 		"build": "next build",

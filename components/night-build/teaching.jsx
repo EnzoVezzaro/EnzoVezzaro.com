@@ -47,7 +47,7 @@ export default function Teaching() {
             <path d="M1 20Q180-5 539 7L548 12Q220 5 5 25Z M107 21Q260 6 481 15Q260 11 122 24Z"/>
           </svg>
         </span></h2>
-        <p>I taught students ages <span>10–16</span> to code in Scratch, JavaScript and Python, and to build websites with HTML and CSS. When someone got stuck, we’d pick one small thing to test and talk through what happened.</p>
+        <p>I taught students ages <span>10–16</span> to code in Scratch, JavaScript and Python, and to build websites with HTML and CSS. I used the Socratic method. Before we ran the code, I’d ask what they expected it to do. If the result surprised them, I’d ask which line they’d check first.</p>
         <h3>AI Maker Lab</h3>
         <p>In my weeklong lab, students ages <span>11–15</span> trained models on images, sounds and text using Teachable Machine and Machine Learning for Kids. We made art and music, tried micro:bit sensors and prototyped AI assistants in Lovable.</p>
       </div>

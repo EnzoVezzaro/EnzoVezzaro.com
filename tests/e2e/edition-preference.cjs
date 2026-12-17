@@ -20,7 +20,7 @@ async function check(browser, width, reducedMotion, blocked = false) {
   }, blocked)
   const button = name => page.getByRole('button',{ name, exact:true })
   const classic = button('View 2027 edition')
-  const ready = button('Back to classic')
+  const ready = button('Classic portfolio')
   await page.goto(base)
   await classic.click()
   if (reducedMotion !== 'reduce') await button('Skip animation').waitFor()

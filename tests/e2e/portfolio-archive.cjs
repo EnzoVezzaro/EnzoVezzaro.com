@@ -31,7 +31,10 @@ async function check(browser, width, reducedMotion) {
     const section = page.locator('#' + id)
     assert(await section.evaluate(el => el.scrollWidth <= el.clientWidth))
     if (id === 'eras') break
+    const title = lab.getByRole('heading', { name: 'Who controls your data?' })
+    assert(await title.evaluate(el => el.scrollWidth <= el.clientWidth && el.offsetHeight < 2.5 * parseFloat(getComputedStyle(el).lineHeight)))
     assert.deepEqual(await lab.getByRole('link').evaluateAll(links => links.map(link => link.href)), [
+      'https://github.com/filecoin-project/devgrants/issues/394#issuecomment-985375282',
       'https://aletheia-data.gitbook.io/aletheia',
       'https://aletheia-sdk.netlify.app/',
     ])

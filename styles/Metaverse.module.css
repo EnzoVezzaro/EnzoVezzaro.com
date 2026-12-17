@@ -28,11 +28,15 @@
 .label { text-transform:uppercase; letter-spacing:.12em; }
 .inner .story h2 {
   margin: 28px 0 22px;
-  font: 790 clamp(64px,8.45vw,134px)/.88 var(--display);
-  letter-spacing: -.075em;
+  font: 790 min(6.55vw,105px)/.94 var(--display);
+  letter-spacing: -.06em;
+  word-spacing: .05em;
   font-stretch: 89%;
 }
 .section .story h2 span { color: var(--mint); }
+.story p + p { margin-top:1em; }
+.story strong { color:white; }
+.story p a { color:var(--mint); text-decoration:underline; text-underline-offset:.16em; }
 .story p, .lab p {
   max-width: 46ch;
   color:#c0d5ce;
@@ -88,7 +92,7 @@
   .section { background:radial-gradient(ellipse 85% 33% at 50% 55%, #105348, transparent),#070f10; }
   .section::before { mask-image:radial-gradient(ellipse 70% 27% at 50% 56%, black,transparent); }
   .inner { display:flex; flex-direction:column; }
-  .inner .story h2 { font-size:16.5vw; }
+  .inner .story h2 { font-size:13.5vw; }
   .story { align-self:start; }
   .lab { width:100%; max-width:none; margin-top:24px; }
   .field input { font-size:16px; padding:0 6px; }

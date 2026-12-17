@@ -108,8 +108,9 @@ export default function Metaverse() {
     <div className={s.inner}>
       <div className={s.story} data-logo-exclusion="">
         <div className={s.label}>05 &nbsp; / &nbsp; My Web3 chapter</div>
-        <h2 id="metaverse-title">Into the<br/>metaverse<span>.</span></h2>
-        <p>If someone changed a public record, how would I know? That question drew me to Web3. I worked on Aletheia Data to make public information in the Dominican Republic easier to find and verify.</p>
+        <h2 id="metaverse-title">Who controls<br/>your data<span>?</span></h2>
+        <p>Privacy drew me to Web3. I want to decide who gets a copy of my personal data. With public records, I worry about the opposite. If an agency takes last year’s payroll offline, who still has a copy?</p>
+        <p>I helped build <strong>Aletheia Data</strong> so people could still check the original. With support from a <a href="https://github.com/filecoin-project/devgrants/issues/394#issuecomment-985375282" target="_blank" rel="noreferrer">Filecoin grant</a>, we ran the project for two years and used decentralized storage to preserve thousands of public records from the Dominican government.</p>
       </div>
       <div className={s.lab} data-logo-exclusion="">
         {digest === false ? <p>Open this page over HTTPS to try the fingerprint.</p> : <>

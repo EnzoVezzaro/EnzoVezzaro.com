@@ -3,10 +3,10 @@
 .introDock { position:absolute; top:clamp(72px,10vw,140px); right:clamp(16px,4vw,64px); width:clamp(140px,16vw,240px); aspect-ratio:1; }
 .intro h2 { margin:0 0 24px; }
 .intro p { max-width:47ch; color:var(--mist); font-size:clamp(16px,1.55vw,22px); line-height:1.52; text-wrap:pretty; }
-.intro a { display:inline-flex; align-items:center; min-height:44px; font-size:14px; margin-top:12px; margin-right:24px; text-decoration:underline; text-underline-offset:5px; }
-.chapter { width:100%; --screen-height:100vh; --track:255vh; --project-rail:64px; }
+.intro a { display:inline-flex; gap:5px; align-items:center; min-height:44px; font-size:14px; margin-top:12px; margin-right:24px; text-decoration:underline; text-underline-offset:5px; }
+.chapter { width:100%; --screen-height:100vh; --project-rail:64px; }
 @supports (height: 100svh) {
-  .chapter { --screen-height:100svh; --track:255svh; }
+  .chapter { --screen-height:100svh; }
 }
 .screen { display:grid; grid-template-rows:minmax(0,1fr) auto; height:var(--screen-height); isolation:isolate; background:#121215; }
 .viewport { min-height:0; position:relative; overflow:hidden; }
@@ -16,6 +16,7 @@
 .chapter[data-stage-ready] .loading { display:none; }
 .loading { display:grid; align-content:center; justify-items:center; gap:12px; padding:24px; text-align:center; color:#f3f2ee; }
 .loading p { font-weight:750; font-size:clamp(24px,4vw,48px); }
+.loading button { justify-self:center; min-height:44px; padding:0 18px; border:1px solid currentColor; border-radius:4px; color:inherit; background:transparent; cursor:pointer; }
 .loading span { color:#bdb9b3; font-size:14px; }
 .navigation { position:relative; z-index:3; min-height:calc(var(--project-rail) + env(safe-area-inset-bottom));
   display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); justify-content:space-between; align-items:center; gap:12px; padding:0 var(--page-gutter) env(safe-area-inset-bottom);
@@ -31,16 +32,11 @@
 .navigation nav .visit:hover { color:#18110d; background:#ffc5a3; }
 .navigation nav .next { border:1px solid #575259; border-radius:3px; }
 .navigation nav :focus-visible { outline-offset:-3px; }
-.previewJump { display:none; }
+.previewJump { display:inline-flex; }
 .previewJump:disabled { opacity:.6; cursor:default; }
-@media (prefers-reduced-motion: reduce) {
-  .previewJump { display:inline-flex; }
-}
 .logoDock { position:absolute; width:34px; height:34px; inset:calc((var(--project-rail) - 34px) / 2) auto auto calc(50% - 17px); pointer-events:none; }
 .navigation i { display:none; position:absolute; inset:0 0 auto; height:2px; transform:scaleX(var(--scene-progress,0)); transform-origin:left; background:#ff7629; }
 @media (prefers-reduced-motion: no-preference) {
-  .chapter { min-height:calc(var(--screen-height) + var(--track)); }
-  .chapter .screen { position:sticky; top:0; }
   .chapter .navigation i { display:block; }
 }
 @media (max-width:767px) {

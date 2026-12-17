@@ -1,4 +1,4 @@
-// Drives one original project document from the outer page's scroll.
+// Each original project builds once when its preview enters the viewport.
 // The document keeps its own markup, text and layout: edits are inline
 // clip-path / translate / scale / rotate that are removed once complete.
 import {
@@ -8,12 +8,14 @@ import {
 import { stages } from './stage-registry'
 
 export const childCSS = `
+@property --ev-step { syntax:"<number>"; inherits:false; initial-value:0 }
 html { scroll-behavior:auto!important }
-html[data-ev-measure] [data-ev-part], html[data-ev-measure] [data-ev-work] { translate:none!important; scale:none!important; rotate:none!important }
+/* Captured styles shorten animations to .001ms but leave infinite loops running. */
+*, *::before, *::after { animation-iteration-count:1!important; transition:none!important }
 html[data-ev-motion] [data-ev-active] { will-change:transform, clip-path }
 `
 const targetSelectors = {
-  kitty: ['header.nav', '#hero-h', '.hero__logo', '.hero a.btn--primary, main a.btn--primary'],
+  kitty: ['header.nav', '#hero-h', '.hero__logo', '.hero .btn-row'],
   proagents: ['.pa-nav', '#hero-title', null, '.pa-hero__actions'],
   quisqueya: ['main header.GlobalNav, header', '[data-testid="repo-name-wrapper"], .markdown-body h1', '[class*="sidebarSection"], main table', '[data-variant="primary"], main a[href*="/branches"]'],
   body4ai: ['#top', '#hero-title', '.hero-visual', '.hero-actions, .hero-primary'],
@@ -58,6 +60,8 @@ function visibleBox(doc, el) {
   const st = doc.defaultView.getComputedStyle(el)
   if (r.width < 10 || r.height < 10 || st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) < 0.1) return null
   if (el.closest('[hidden],[aria-hidden="true"]')) return null
+  // Keep masks and visually hidden labels that already have their own clip.
+  if (st.clipPath !== 'none' && !el.hasAttribute('data-ev-part') && !el.hasAttribute('data-ev-work')) return null
   return r
 }
 function pinned(doc, el) {
@@ -136,7 +140,8 @@ function shape(doc, item, scrollY, view) {
     // a later block where the document has scrolled to mid-edit.
     const shift = item.walk ? scrollY - (item.start + (item.end - item.start) * 0.56) : scrollY
     const slotV = { x: r.left, y: r.top + shift, w: r.width, h: r.height }
-    const box = clipBox(doc, item.node, view, shift)
+    // Keep cover artwork inside its own column while it moves into place.
+    const box = !item.walk && item.role === 'image' ? slotV : clipBox(doc, item.node, view, shift)
     item.stage = stagingFor(slotV, view, item.role, box)
   }
   return item
@@ -158,9 +163,8 @@ function clipBox(doc, el, view, shift) {
 }
 
 function heroKind(role, r, view) {
-  // A full-width button has no clear landing lane on a narrow screen.
-  // Draw it at its real position instead of dragging it over the copy.
-  if (role === 'frame' || (role === 'link' && view.w < 600)) return 'marquee'
+  // Reveal related controls together, without dragging one through its siblings.
+  if (role === 'frame' || role === 'link') return 'marquee'
   if (role === 'title' || role === 'caption') return 'type'
   if (role === 'image' && (r.height > view.h * 0.8 || r.width * r.height > view.w * view.h * 0.5)) return 'marquee'
   return 'drag'
@@ -169,8 +173,7 @@ function heroKind(role, r, view) {
 function walkCandidates(doc, parts, scrollY, view, landmark) {
   const list = []
   for (const [role, kind, query] of walkKinds) {
-    for (const el of doc.querySelectorAll(query)) {
-      if (landmark && !landmark.contains(el)) continue
+    for (const el of (landmark ?? doc).querySelectorAll(query)) {
       const r = visibleBox(doc, el)
       if (!r || r.width > view.w * 1.02 || (!landmark && r.top + scrollY < view.h)) continue
       if (kind === 'type' && (r.height > 260 || el.textContent.trim().length < 2)) continue
@@ -255,6 +258,7 @@ export function attachStage({ id, total, frame }) {
   const doc = frame.contentDocument
   const win = frame.contentWindow
   const scene = frame.parentElement
+  const meter = total.querySelector('[data-project-rail] i')
   const media = matchMedia('(prefers-reduced-motion: no-preference)')
   const sheet = doc.createElement('style')
   sheet.textContent = childCSS + (id === 'proagents' ? `
@@ -277,14 +281,28 @@ export function attachStage({ id, total, frame }) {
 .w26 .sc-split__i { opacity:1!important; transform:none!important; }
 ` : '')
   doc.head.append(sheet)
+  const photos = doc.querySelectorAll('img[data-preview-src]')
+  const deferred = photos.length ? new win.IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue
+      deferred.unobserve(target)
+      target.decoding = 'async'
+      if (target.dataset.previewSrcset) target.srcset = target.dataset.previewSrcset
+      target.src = target.dataset.previewSrc
+    }
+  }, { root:doc, rootMargin:'200px' }) : null
+  photos.forEach(photo => deferred.observe(photo))
   const styled = new Map()
   let parts = []
   let walk = []
   let metrics = null
-  let previous = -1
-  let lastOffset = null
+  const duration = 2700
+  let elapsed = 0
+  let previousTime = null
+  let animation = 0
+  let visible = false
   let anchor = null
-  const api = { pose: null, sync: draw }
+  const api = { pose: null, targets: [], finish }
   stages.set(total, api)
 
   const PROPS = [['clip', 'clip-path'], ['translate', 'translate'], ['scale', 'scale'], ['rotate', 'rotate']]
@@ -325,15 +343,18 @@ export function attachStage({ id, total, frame }) {
   }
 
   function layout() {
+    restoreAll()
+    dimensions = dimensionsKey()
     const h = frame.clientHeight
     const view = { w: win.innerWidth, h: win.innerHeight }
     const scrollY = win.scrollY
-    restoreAll()
-    doc.documentElement.setAttribute('data-ev-measure', '')
     parts = selectParts(doc, id, scrollY, view.h).map(p => {
-      p.node.setAttribute('data-ev-part', p.role)
       const r = p.node.getBoundingClientRect()
-      return shape(doc, { ...p, kind: heroKind(p.role, r, view) }, scrollY, view)
+      // Garage stacks its card below the title on phones. Dragging it from
+      // the opposite corner would cover the headline at a paused edit.
+      const drawInPlace = id === 'garage' && view.w < 600 && p.role === 'image'
+      const kind = drawInPlace ? 'marquee' : heroKind(p.role, r, view)
+      return shape(doc, { ...p, kind }, scrollY, view)
     })
     const captions = parts.filter(p => p.role === 'caption')
     captions.forEach((p, i) => { p.sub = [i, captions.length] })
@@ -343,48 +364,27 @@ export function attachStage({ id, total, frame }) {
     const { selected, travel } = previewCut(doc, id, scrollY, h, Math.max(0, documentHeight - h))
     const conflicts = (a, b) => nests(a.node, b.node)
     walk = scheduleWalk(walkCandidates(doc, parts, scrollY, view, selected), view.h, travel, conflicts)
-      .map(w => {
-        w.node.setAttribute('data-ev-work', 'queued')
-        return shape(doc, w, scrollY, view)
-      })
-    doc.documentElement.removeAttribute('data-ev-measure')
+      .map(w => shape(doc, w, scrollY, view))
+    // Measure every slot before marking any node. Interleaving the two makes
+    // the child document resolve styles again for every individual item.
+    for (const part of parts) part.node.setAttribute('data-ev-part', part.role)
+    for (const item of walk) item.node.setAttribute('data-ev-work', 'queued')
+    api.targets = [...parts, ...walk]
     total.dataset.originalParts = parts.filter(p => p.role !== 'caption').length
     total.dataset.walkEdits = walk.length
-    // The chapter reserves its whole track in CSS before the iframe loads.
-    const track = Math.max(1, total.clientHeight - scene.clientHeight)
-    metrics = { travel, build: track * .54, tour: track * .37, hold: track * .09, view }
+    metrics = { travel, view, scrollY }
     total.dataset.previewDistance = Math.round(travel)
-    total.dataset.buildDistance = Math.round(metrics.build)
-    total.dataset.tourDistance = Math.round(metrics.tour)
     if (!media.matches) { restoreAll(); return }
-    previous = -1
-    lastOffset = null
     draw()
   }
 
-  function draw(rect = total.getBoundingClientRect()) {
+  function draw() {
     if (!metrics || !media.matches) return
-    const enterLead = metrics.build * 0.05
-    const offset = clamp(enterLead - rect.top, 0, metrics.build + metrics.tour + metrics.hold)
-    if (lastOffset === offset) return
-    lastOffset = offset
-    const { build, tour, travel, view } = metrics
-    const p = clamp(offset / build)
-    const browse = clamp((offset - build) / tour)
-    const advance = progress(offset, build + scene.clientHeight * .22, build + tour)
-    // Cover repository file listings briskly, then slow at the authored README.
-    const sweep = id === 'quisqueya' ? 1 - (1 - advance) ** 2 : advance
-    // Ease into and out of the original page without delaying the native scroll.
-    const easeEnds = x => x < .10 ? x * x / .18 : x > .90 ? 1 - (1 - x) ** 2 / .18 : (x - .05) / .90
-    const amount = Math.round(easeEnds(sweep) * travel)
-    const phase = p < 1 ? 'build' : browse < 1 ? 'walk' : 'done'
+    const { travel, view, scrollY } = metrics
+    const p = clamp(elapsed / duration)
+    const phase = p === 1 ? 'done' : visible ? 'build' : 'waiting'
     if (total.dataset.phase !== phase) total.dataset.phase = phase
-    if (amount !== previous) {
-      win.scrollTo({ top: amount, behavior: 'instant' })
-      previous = amount
-    }
-    const scrollY = amount
-    total.style.setProperty('--scene-progress', clamp(offset / (build + tour + metrics.hold)))
+    meter.style.setProperty('--scene-progress', p)
     const poses = WORKERS.map(() => null)
     const rests = WORKERS.map(() => null)
     const upcoming = WORKERS.map(() => null)
@@ -393,7 +393,7 @@ export function attachStage({ id, total, frame }) {
       const edit = editFor(item, u, scrollY, view, anchor)
       const active = Boolean(edit.pose)
       apply(item.node, edit.style, u >= 1 ? 1 : edit.step, { ...attrs, 'data-ev-active': active ? WORKERS[worker] : null })
-      if (active) poses[worker] = edit.pose
+      if (active && !item.walk) poses[worker] = edit.pose
       else if (u >= 1) rests[worker] = edit.rest
       else if (!upcoming[worker]) upcoming[worker] = edit.rest
     }
@@ -401,8 +401,8 @@ export function attachStage({ id, total, frame }) {
       run(item, item.role === 'caption' ? beatProgress('caption', p, item.sub) : beatProgress(item.role, p), {})
     }
     for (const item of walk) {
-      // The browser scrolls whole pixels, while the final edit can end at a fractional offset.
-      const u = phase === "done" ? 1 : progress(scrollY, item.start, item.end)
+      // Finish the optional second view on the same clock as the cover.
+      const u = p === 1 ? 1 : progress(p * travel, item.start, item.end)
       run(item, u, { 'data-ev-work': u <= 0 ? 'queued' : u >= 1 ? 'built' : 'building' })
     }
     api.pose = {
@@ -416,31 +416,83 @@ export function attachStage({ id, total, frame }) {
         return point ? { x: point[0], y: point[1], active: false, label: point === next ? 'Next edit' : 'Ready' } : null
       }),
     }
+    total.dispatchEvent(new Event('portfolio-stage-frame', { bubbles: true }))
   }
+
+  function tick(time) {
+    animation = 0
+    if (previousTime !== null) elapsed = Math.min(duration, elapsed + time - previousTime)
+    previousTime = time
+    draw()
+    if (elapsed < duration) animation = requestAnimationFrame(tick)
+  }
+  function finish() {
+    cancelAnimationFrame(animation)
+    animation = 0
+    elapsed = duration
+    draw()
+  }
+  function play() {
+    if (!media.matches || !visible || elapsed >= duration) return
+    if (!animation) {
+      previousTime = null
+      animation = requestAnimationFrame(tick)
+    }
+  }
+  // Adjacent chapters share an edge. IntersectionObserver can report that
+  // edge as intersecting even when no pixels of the next project are visible.
+  const threshold = .05
+  const entrance = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      visible = entry.intersectionRatio >= threshold
+      if (visible) play()
+      else if (animation) finish()
+    }
+  }, { threshold })
+  entrance.observe(scene)
+
   function sync() {
-    previous = -1
     total.toggleAttribute('data-original-motion', media.matches)
     doc.documentElement.toggleAttribute('data-ev-motion', media.matches)
-    if (!media.matches) { win.scrollTo(0, 0); api.pose = null }
+    if (!media.matches) {
+      finish()
+      api.pose = null
+      total.dataset.phase = 'done'
+    }
     layout()
+    play()
   }
   let pending = 0
-  const ro = new ResizeObserver(() => { cancelAnimationFrame(pending); pending = requestAnimationFrame(layout) })
+  function queueLayout() {
+    if (pending) return
+    pending = requestAnimationFrame(() => {
+      pending = 0
+      layout()
+    })
+  }
+  // sync() already measured both elements. Ignore the initial observer
+  // delivery unless a dimension really changed during attachment.
+  let dimensions
+  const ro = new ResizeObserver(() => {
+    const next = dimensionsKey()
+    if (next === dimensions) return
+    dimensions = next
+    queueLayout()
+  })
+  function dimensionsKey() {
+    return [scene.clientWidth, scene.clientHeight, doc.body.offsetWidth, doc.body.offsetHeight].join('/')
+  }
   ro.observe(scene)
   ro.observe(doc.body)
-  let disposed = false
-  doc.fonts?.ready.then(() => { if (!disposed) layout() })
-  // The previews build from the outer page's scroll, independent of any cursor overlay.
-  const onScroll = () => { if (media.matches) draw() }
-  window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('resize', onScroll, { passive: true })
   sync()
+  doc.fonts?.addEventListener('loadingdone', queueLayout)
   media.addEventListener('change', sync)
   return () => {
-    disposed = true
+    doc.fonts?.removeEventListener('loadingdone', queueLayout)
     cancelAnimationFrame(pending)
-    window.removeEventListener('scroll', onScroll)
-    window.removeEventListener('resize', onScroll)
+    cancelAnimationFrame(animation)
+    deferred?.disconnect()
+    entrance.disconnect()
     ro.disconnect()
     media.removeEventListener('change', sync)
     stages.delete(total)

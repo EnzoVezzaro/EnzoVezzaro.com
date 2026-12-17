@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import s from '../../styles/LogoCompanion.module.css'
 
-const motif = '/img/night-build/enzo-companion.png'
+const motif = '/img/night-build/enzo-companion.webp'
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
 const mix = (a, b, t) => a + (b - a) * t
 const smooth = t => { const n=clamp(t,0,1); return n*n*(3-2*n) }
@@ -19,11 +19,11 @@ const segments = Array.from({ length: FACETS }, (_, i) => {
   return { '--ev-facet-angle': a + 'deg', '--ev-facet-light': (10 + diffuse ** 1.4 * 34 + bounce * 9 + reflected * 18) + '%' }
 })
 
-const LAUNCH_MS = 1450
+const LAUNCH_MS = 1500
 const FLIGHT_MS = 560
 const docks = '[data-logo-dock], [data-project-logo-dock]'
 const controls = 'a[href], button, summary, input, select, textarea, [role="button"]'
-const type = '#hero-title, #intro, #hstack h2, #hstack p, #hstack figure, #work-title, #work header p, #notes h2, #notes p, #contact h2, #contact [data-studio-target="IMAGE"]'
+const type = '#hero-title, [data-assemble="tagline"], #intro, #hstack h2, #hstack p, #hstack figure, #work-title, #work header p, #notes h2, #notes p, #activism h2, #activism h3, #activism p, #activism small, #activism [data-paper-excerpt], #teaching h2, #teaching h3, #teaching p, #teaching figure, #teaching small, #contact h2, #contact [data-studio-target="IMAGE"]'
 
 function rect(el) {
   const r = el.getBoundingClientRect()
@@ -65,7 +65,7 @@ function inView(r,w,h) {
 }
 
 function obstacles(scope, width, height) {
-  const hard=[...scope.querySelectorAll(controls)].map(rect).filter(r=>inView(r,width,height))
+  const hard=[...scope.querySelectorAll(controls+', [data-logo-exclusion], #github [role="img"], #github time')].map(rect).filter(r=>inView(r,width,height))
   const soft=[...scope.querySelectorAll(type)].map(rect).filter(r=>inView(r,width,height))
   return {hard,soft}
 }
@@ -81,6 +81,9 @@ function findChapters(scope) {
   add(scope.querySelector('#work header'),'work',.85,.35,1,25)
   const turns=[-25,26,-26,38,-30]
   ;[...scope.querySelectorAll('[data-original-project]')].forEach((el,i)=>add(el,el.dataset.originalProject,.91,.69,.79,turns[i%turns.length]))
+  add(scope.querySelector('#activism'),'activism',.91,.25,1,18)
+  add(scope.querySelector('#certificates'),'certificates',.88,.28,.8,-12)
+  add(scope.querySelector('#teaching'),'teaching',.9,.28,.86,18)
   add(scope.querySelector('#contact'),'contact',.84,.31,1.08,-14)
   return items
 }
@@ -90,11 +93,21 @@ function findChapters(scope) {
 function station(chapters, height, plate) {
   const last=chapters[chapters.length-1]
   if (last && (window.scrollY+height>=document.documentElement.scrollHeight-4 || rect(last.el).b<=height+4)) return last
+  // A full-screen preview owns its rail. The previous rail may still be
+  // closer to the reading line even though it has already left the viewport.
+  const project=chapters.find(({el})=>{
+    if (!el.hasAttribute('data-original-project')) return false
+    const r=rect(el)
+    return r.t<=height*.5 && r.b>height*.5
+  })
+  if (project) return project
   const cue=height*.42
   let pick=chapters[0], best=Infinity
   for (const chapter of chapters) {
     const docked=chapter.name==='hero' || chapter.dock
     const r=rect(chapter.name==='hero' ? plate : chapter.dock ?? chapter.el)
+    // On tall screens the footer can peek in below the research panel.
+    if (chapter.name==='contact' && r.t>height*.5) continue
     const entry=docked ? r.t+r.h*.5 : r.t+48
     if (entry>=height) continue
     const distance=Math.abs(entry-cue)
@@ -106,70 +119,113 @@ function station(chapters, height, plate) {
 const visible = (p,w,h) => p && p.x+p.size*.5>0 && p.x-p.size*.5<w && p.y+p.size*.5>0 && p.y-p.size*.5<h
 const whole = (p,w,h) => p.x-p.size*.5>=-1 && p.x+p.size*.5<=w+1 && p.y-p.size*.5>=-1 && p.y+p.size*.5<=h+1
 
-export default function LogoCompanion({ step }) {
+export default function LogoCompanion({ step, restored }) {
   const host=useRef(null)
   const medallion=useRef(null)
   const built=step>=6
 
-  // Before the first paint: with reduced motion the logo stays in the hero, so
-  // the header socket gives up its artwork immediately (never two marks at once).
+  // The socket stays visible until the reserved hero plate takes ownership.
   useLayoutEffect(()=>{
     if (!built) return
     const origin=document.querySelector('[data-logo-origin]')
-    if (origin && matchMedia('(prefers-reduced-motion: reduce)').matches) origin.setAttribute('data-handed-off','')
+    origin?.setAttribute('data-handed-off','')
+    return ()=>origin?.removeAttribute('data-handed-off')
   },[built])
 
   useEffect(()=>{
     if (!built) return
     const root=host.current
     const coin=medallion.current
+    const solid=coin.querySelector('[data-logo-solid]')
+    const face=coin.querySelector('.'+s.front)
     const scope=root.closest('main') ?? root.parentElement
-    const origin=document.querySelector('[data-logo-origin]')
     const motion=window.matchMedia('(prefers-reduced-motion: no-preference)')
     let chapters=findChapters(scope)
     let now=null, raf=0, lastTime=0, dirty=true
-    let velocity=0, previousY=scrollY, pointerX=0, pointerY=0
-    let riding=null, aim=null, flight=null
-    let launch=motion.matches && origin ? { pending:true } : null
+    let range=1, offset=scrollY, velocity=0, previousY=scrollY, pointerX=0, pointerY=0
+    let riding=null, aim=null, flight=null, footerTime=0
+    let launch=motion.matches && !restored ? {t:0} : null
+    let ready=false, disposed=false
+    const fine=matchMedia('(hover: hover) and (pointer: fine)')
+    const image=face.querySelector('img')
 
     function target(chapter, ctx) {
-      const {width,height,mobile,boxes,diameter,y}=ctx
+      const {width,height,mobile,diameter,y}=ctx
+      if (chapter.name==='contact' && rect(chapter.el).b <= height+4) {
+        const heading=rect(chapter.el.querySelector('h2'))
+        const email=rect(chapter.el.querySelector('a[href^="mailto:"]'))
+        const links=rect(chapter.el.querySelector('nav'))
+        const bottom=(email.b+links.t)/2
+        const size=Math.min(diameter,width*.09)
+        const top=clamp(heading.t+heading.h*.12,size*.65,bottom)
+        return {
+          kind:'roam', top, bottom, size, diameter:size, width,
+          edge:Math.min(size,width*.07), gap:links.t-email.b,
+          clearance:Math.max(email.w,links.w)/2+size*.65
+        }
+      }
       if (chapter.name==='hero') {
         const a=rect(root)
-        const anchor={x:a.l+a.w*.5, y:a.t+a.h*.5, size:Math.min(a.w*.75,height*.57,462)}
+        const anchor={lip:a.h*.4,x:a.l+a.w*.5, y:a.t+a.h*.5, size:Math.min(a.w*.75,height*.57,462)}
         if (mobile) return {kind:'dock', ...anchor}
         // Desktop: shrink and slide right ahead of the descent, so the mark spends
         // as little time as possible behind the name on its way out of the hero.
+        const boxes=ctx.boxes
         const free=position(width,height,chapter,boxes.hard,boxes.soft,diameter)
         const p=smooth((y-Math.min(126,height*.16))/Math.max(215,height*.42))
         const lead=smooth(Math.min(1,p*1.6))
-        return {kind:'drift', progress:p, x:mix(anchor.x,free.x,lead), y:mix(anchor.y,free.y,p), size:mix(anchor.size,free.size,lead)}
+        return {kind:'drift', lip:anchor.lip, progress:p, x:mix(anchor.x,free.x,lead), y:mix(anchor.y,free.y,p), size:mix(anchor.size,free.size,lead)}
       }
       if (chapter.dock) {
         const d=rect(chapter.dock)
-        return {kind:'dock', x:d.l+d.w*.5, y:d.t+d.h*.5, size:d.w}
+        // The story dock sticks to the viewport. Glide within its empty
+        // column instead of holding the same screen position during a scroll.
+        const glide=chapter.name==='notes' && d.w>=120 ? .5-.5*Math.cos(y/125) : 0
+        return {kind:'dock', x:d.l+d.w*(.5+.24*glide), y:d.t+d.h*.5, size:d.w}
       }
       const place=mobile
         ? {...chapter, x:.91, y:chapter.name==='contact'?.41:.68, size:Math.min(chapter.size,.89)}
         : {...chapter, y:clamp(chapter.y-rect(chapter.el).t/height*.12,.14,.87)}
+      const boxes=ctx.boxes
       return {kind:'drift', ...position(width,height,place,boxes.hard,boxes.soft,diameter)}
     }
 
     function refresh() {
       const width=window.innerWidth, height=window.innerHeight
       const y=window.scrollY
+      offset=y
+      range=Math.max(1,document.documentElement.scrollHeight-height)
       if (chapters.some(c=>!c.el.isConnected) || !chapters.length) chapters=findChapters(scope)
-      const ctx={width,height,y,mobile:width<768,boxes:obstacles(scope,width,height),
+      // Docked chapters already reserve space. Only measure obstacles in free flight.
+      let bounds
+      const ctx={width,height,y,mobile:width<768,
+        get boxes(){ return bounds ??= obstacles(scope,width,height) },
         diameter:width<768?clamp(width*.131,38,66):clamp(width*.068,65,112)}
       const wanted=station(chapters,height,root)
-      const goal=target(wanted,ctx)
+      let goal=target(wanted,ctx)
+      if (launch && (wanted.name!=='hero' || y>4)) {
+        launch=null
+        coin.style.removeProperty('clip-path')
+        now=null
+      }
+      // Between widely spaced docks, leave the page edge before the artwork
+      // gets clipped. Rejoin the same dock smoothly when scrolling back.
+      if (!(wanted.name==='hero' && y<=4) && goal.kind==='dock' && !whole({...goal,size:goal.size*1.15+6},width,height)) {
+        const free=position(width,height,{x:.95,y:.42,size:1},ctx.boxes.hard,ctx.boxes.soft,Math.min(44,width*.08))
+        goal={kind:'drift', ...free}
+      }
+      if (!launch && now && riding?.el===wanted.el && aim?.kind!==goal.kind && !flight)
+        flight={from:{...now},t:0}
       // Re-measurement replaces chapter records, but the station is the
       // same DOM node. Never queue a stale return flight during launch.
       if (!riding || wanted.el===riding.el || launch) riding=wanted
-      else if (goal.kind==='drift' || !visible(now,width,height) || whole(goal,width,height)) {
+      else if (goal.kind==='roam' || goal.kind==='drift' || !visible(now,width,height) || whole(goal,width,height)) {
         // Move on: drift targets are always on screen; a reserved dock is flown to
         // only once it is fully visible, otherwise an off-screen mark simply waits there.
-        flight=now && visible(now,width,height) ? {from:{...now},t:0} : null
+        // Rapid wheel input can cross another chapter before landing.
+        // Keep momentum instead of restarting the slow lead-in each time.
+        const continuing=flight!==null
+        flight=now && visible(now,width,height) ? {from:{...now},t:0,continuing} : null
         if(!flight) now=null
         riding=wanted
       }
@@ -178,76 +234,94 @@ export default function LogoCompanion({ step }) {
     }
 
     function point(event) {
-      if(event.pointerType!=='mouse')return
-      pointerX=event.clientX/innerWidth*2-1
-      pointerY=event.clientY/innerHeight*2-1
+      if(!fine.matches || event.pointerType!=='mouse')return
+      pointerX=clamp(event.clientX/innerWidth*2-1,-1,1)
+      pointerY=clamp(event.clientY/innerHeight*2-1,-1,1)
     }
+    function pointLeave() { pointerX=0; pointerY=0 }
 
     function paint(time) {
       raf=0
-      if(!motion.matches)return
+      if(!motion.matches || document.hidden || root.hasAttribute("data-static"))return
       if(dirty){refresh();dirty=false}
+      if(launch && aim && !visible(aim,innerWidth,innerHeight)){
+        lastTime=0
+        return
+      }
       if(!aim)return
       const elapsed=lastTime?clamp(time-lastTime,0,35):0
       lastTime=time
       const dt=elapsed/1000, seconds=time/1000
+      // Ease through the turns and the middle of each crossing. The sideways
+      // swell carries the coin around each crest instead of stopping there.
+      if (aim.kind==='roam') {
+        const phase=footerTime*Math.PI/11
+        const angle=phase-.065*Math.sin(4*phase)
+        const side=Math.cos(angle)
+        const descent=smooth(Math.abs(Math.sin(angle))/.66)
+        const lane=side*(1+(aim.width < 390 ? .47 : .18)*(1-side*side))
+        const sway=aim.edge*.26*Math.sin(4*angle)*(1-descent)
+        const offset=(aim.width/2-aim.edge)*lane+sway
+        const size=mix(aim.diameter,Math.min(aim.diameter,aim.gap*.57),descent)
+        // Leave room for the email and social links at the narrowest point.
+        const space=smooth((Math.abs(offset)-aim.clearance)/(aim.width*.14))
+        const amplitude=mix((aim.gap-size)*.32,Math.min(aim.width*.06,58),space)
+        aim.x=aim.width/2+offset
+        aim.y=mix(aim.top,aim.bottom+amplitude*Math.sin(8*angle),descent)
+        aim.size=size
+        if (!flight && !launch) footerTime+=dt
+      } else footerTime=0
       const damp=lambda=>1-Math.exp(-lambda*dt)
       // Garage Companion's angular motion, in degrees for CSS 3D.
-      const progress=clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight),0,1)
+      const progress=clamp(offset/range,0,1)
       const turn=progress*Math.PI*2, degrees=180/Math.PI
-      velocity=mix(velocity,dt?(scrollY-previousY)/dt:0,damp(6))
-      previousY=scrollY
-      aim.ry=degrees*(.72*Math.sin(turn)*(1-.25*progress)+.06*Math.sin(seconds*.6)+pointerX*.14)+(riding?.turn||0)
-      aim.rx=degrees*(-.14+.08*Math.sin(turn*2)+.03*Math.sin(seconds*.9)+pointerY*.08)
-      aim.rz=degrees*(clamp(-velocity*.00012,-.12,.12)+.02*Math.sin(seconds*.7))
+      velocity=mix(velocity,dt?(offset-previousY)/dt:0,damp(6))
+      previousY=offset
+      const hero=riding.name==='hero'
+      aim.ry=hero ? clamp(pointerX*10+.55*Math.sin(seconds*.45),-10,10)
+        : degrees*.18*Math.sin(turn)*(1-.25*progress)+(riding.turn||0)*.15
+      aim.rx=hero ? clamp(-pointerY*6+.35*Math.sin(seconds*.52),-6,6)
+        : degrees*(-.04+.03*Math.sin(turn*2))
+      aim.rz=degrees*clamp(-velocity*.00012,-.12,.12)+.3*Math.sin(seconds*.35)
       // The face's highlight slides opposite the turn, so light reads as fixed
       // in the room while the medallion rotates through it.
-      coin.style.setProperty('--ev-lx', (50 - clamp(aim.ry / 110, -1, 1) * 26).toFixed(1) + '%')
-      let moving=false, float=1
-      if (launch?.pending) {
-        const o=origin.getBoundingClientRect()
-        launch={t:0, from:{x:o.left+o.width*.5, y:o.top+o.height*.5, size:o.width}}
-        now={...launch.from, rx:0, ry:0, rz:0}
-        origin.setAttribute('data-handed-off','')
-      }
+      face.style.setProperty('--ev-lx', Math.round(50 - clamp(aim.ry / 110, -1, 1) * 26) + '%')
+      let moving=false, float=1, mode='drift'
       if (launch) {
-        // Leave the home link vertically before crossing under the nav.
-        // On narrow screens take the outside gutter past both name lines.
         launch.t=Math.min(1,launch.t+elapsed/LAUNCH_MS)
-        const t=launch.t, f=launch.from, phone=innerWidth<768
-        const travel=smooth((t-.1)/.68), arrive=smooth((t-.52)/.48)
-        const leave=smooth(t/.21), small=phone?14:32
-        float=arrive
-        const edge=phone?10:f.x
-        const lane=phone?aim.y:Math.min(86,aim.y)
-        now={
-          x:mix(mix(f.x,edge,leave),aim.x,phone?arrive:travel),
-          y:mix(mix(f.y,lane,phone?travel:leave),aim.y,phone?0:arrive),
-          size:mix(mix(f.size,small,leave),aim.size,arrive),
-          rx:aim.rx*t, ry:aim.ry*t+36*Math.sin(Math.PI*t), rz:aim.rz*t
-        }
-        root.dataset.logoMode='launch'
-        if (t<1) moving=true
-        else { launch=null; now.ry=aim.ry }
+        const t=launch.t
+        // The stationary lip is 90% down the plate. Convert the cut to
+        // unscaled tracker pixels so it stays put as the face rises.
+        const lip=aim.lip
+        const lift=t<.72 ? mix(lip+aim.size*.56,-aim.size*.045,smooth(t/.72))
+          : -aim.size*.045*(1-smooth((t-.72)/.28))
+        const cut=230+(lift-lip)*460/aim.size
+        coin.style.clipPath=t<1 ? 'inset(-50% -50% '+cut+'px)' : ''
+        const glance=t<.32 ? -10*smooth(t/.32) : t<.7
+          ? mix(-10,8,smooth((t-.32)/.38)) : 8*(1-smooth((t-.7)/.3))
+        now={...aim,y:aim.y+lift,ry:glance,rx:3*(1-smooth(t)),rz:0}
+        float=0
+        mode='launch'
+        moving=t<1
+        if(!moving)launch=null
       } else if (!now) {
         now={...aim}
       } else {
         const amount=damp(9)
         if (flight) {
           flight.t=Math.min(1,flight.t+elapsed/FLIGHT_MS)
-          const t=flight.t, e=easeInOut(t)
+          const t=flight.t, e=flight.continuing ? 1-(1-t)**3 : easeInOut(t)
           for (const key of ['x','y','size']) now[key]=mix(flight.from[key],aim[key],e)
           now.size*=1-.45*Math.sin(Math.PI*e)
-          root.dataset.logoMode='flight'
+          mode='flight'
           if (t<1) moving=true
           else flight=null
         } else if (aim.kind==='dock') {
           // Docked: follow the reserved box exactly, so scrolling either way is deterministic.
           now.x=aim.x; now.y=aim.y; now.size=aim.size
-          root.dataset.logoMode='dock'
+          mode='dock'
         } else {
           for (const key of ['x','y','size']) now[key]=mix(now[key],aim[key],amount)
-          root.dataset.logoMode='drift'
         }
         now.rx=mix(now.rx,aim.rx,damp(5))
         now.ry=mix(now.ry,aim.ry,damp(5))
@@ -255,28 +329,34 @@ export default function LogoCompanion({ step }) {
       }
       const px = n=>n.toFixed(2)+'px'
       const deg = n=>n.toFixed(2)+'deg'
-      coin.style.setProperty('--ev-x',px(now.x))
-      coin.style.setProperty('--ev-y',px(now.y+float*Math.sin(seconds*1.1)*now.size*.012))
-      coin.style.setProperty('--ev-scale',(now.size/460).toFixed(4))
-      coin.style.setProperty('--ev-rx',deg(now.rx))
-      coin.style.setProperty('--ev-ry',deg(now.ry))
-      coin.style.setProperty('--ev-rz',deg(now.rz))
-      root.setAttribute('data-logo-ready','')
-      if(!moving && Math.hypot(now.x-aim.x,now.y-aim.y,now.size-aim.size)<.5)
-        root.dataset.logoMode=aim.kind==='dock'?'dock':'rest'
-      raf=requestAnimationFrame(paint)
+      // Direct transforms keep per-frame changes out of the 72 bevel faces.
+      const y=now.y+float*Math.sin(seconds*1.1)*now.size*.012
+      coin.style.transform=`translate3d(${px(now.x-230)},${px(y-230)},0) scale(${(now.size/460).toFixed(4)})`
+      solid.style.transform=`rotateY(${deg(now.ry)}) rotateX(${deg(now.rx)}) rotateZ(${deg(now.rz)})`
+      if (!root.hasAttribute('data-logo-ready')) root.setAttribute('data-logo-ready','')
+      if(!moving && aim.kind==='roam') mode='roam'
+      else if(!moving && Math.hypot(now.x-aim.x,now.y-aim.y,now.size-aim.size)<.5)
+        mode=aim.kind==='dock'?'dock':'rest'
+      if (root.dataset.logoMode!==mode) root.dataset.logoMode=mode
+      if(visible(now,innerWidth,innerHeight) || moving)raf=requestAnimationFrame(paint)
+      else lastTime=0
     }
     function schedule(){
       dirty=true
-      if(motion.matches&&!raf)raf=requestAnimationFrame(paint)
+      if(ready && motion.matches && !root.hasAttribute("data-static") && !raf && !document.hidden)raf=requestAnimationFrame(paint)
     }
     function sync(){
       cancelAnimationFrame(raf);raf=0;now=null;lastTime=0;velocity=0;previousY=scrollY;riding=null;flight=null
-      if(launch && !launch.pending) launch=null
-      if(motion.matches){chapters=findChapters(scope);schedule()}
-      else {
+      if (!ready) return
+      if(motion.matches && !root.hasAttribute('data-static')){
+        chapters=findChapters(scope)
+        schedule()
+      } else {
         launch=null
-        origin?.setAttribute('data-handed-off','')
+        coin.style.removeProperty('clip-path')
+        coin.style.removeProperty('transform')
+        solid.style.removeProperty('transform')
+        root.setAttribute('data-static','')
         root.removeAttribute('data-logo-ready');root.removeAttribute('data-logo-section');root.removeAttribute('data-logo-mode')
       }
     }
@@ -287,23 +367,46 @@ export default function LogoCompanion({ step }) {
       chapters=findChapters(scope)
       schedule()
     })
+    const onOut=(e)=>{ if (!e.relatedTarget) pointLeave() }
     window.addEventListener('pointermove',point)
+    window.addEventListener('pointerout',onOut)
+    window.addEventListener('blur',pointLeave)
     watch.observe(scope)
-    sync()
+    function prepare(){
+      if(disposed)return
+      // CSS builds the cylinder. Respect the static fallback on devices
+      // without a graphics context, releasing the probe immediately.
+      let gl
+      if(motion.matches){
+        try { gl=document.createElement('canvas').getContext('webgl') }
+        catch { gl=null }
+        gl?.getExtension('WEBGL_lose_context')?.loseContext()
+      }
+      root.toggleAttribute('data-static',!gl)
+      ready=true
+      sync()
+    }
+    image.decode().then(prepare,prepare)
     window.addEventListener('scroll',schedule,{passive:true})
     window.addEventListener('resize',schedule,{passive:true})
     scope.addEventListener('load',mediaLoad,true)
-    motion.addEventListener('change',sync)
+    function onVis(){ if (document.hidden){ cancelAnimationFrame(raf); raf=0; lastTime=0 } else { schedule() } }
+    document.addEventListener('visibilitychange',onVis)
+    motion.addEventListener('change',prepare)
     return ()=>{
+      disposed=true
+      document.removeEventListener('visibilitychange',onVis)
       window.removeEventListener('pointermove',point)
+      window.removeEventListener('pointerout',onOut)
+      window.removeEventListener('blur',pointLeave)
       watch.disconnect()
       cancelAnimationFrame(raf)
       window.removeEventListener('scroll',schedule)
       window.removeEventListener('resize',schedule)
       scope.removeEventListener('load',mediaLoad,true)
-      motion.removeEventListener('change',sync)
+      motion.removeEventListener('change',prepare)
     }
-  },[built])
+  },[built,restored])
 
   return <div id="plate" ref={host} className={s.plate} data-logo-companion="" data-depth={step>=7} aria-hidden="true">
     {built && <>

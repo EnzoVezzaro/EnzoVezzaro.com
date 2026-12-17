@@ -43,7 +43,7 @@ export default function GitProjects({ repos, user }) {
 								<span className={css.topicsContainer}>
 									{
 									topics.map( (e, index) => {
-										return ( <span key={index} className={css.topics}><i class="devicon-github-plain"></i> {e}</span> )
+										return ( <span key={index} className={css.topics}><i className="devicon-github-plain"></i> {e}</span> )
 									})
 									}
 								</span>

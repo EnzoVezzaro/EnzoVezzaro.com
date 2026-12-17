@@ -83,8 +83,9 @@ export default function Badges({ list, block, color, fullContainer }) {
 function IconModule({ iconKey, iconType, color }) {
 	let colored = 'colored'
 	if (color === false) { colored = '' }
-	console.log(iconType, iconKey);
+
 	switch (iconType) {
+		case 'fad': // legacy duotone prefix; mapped in Icon to a solid free icon
 		case 'fab':
 		case 'far':
 		case 'fas':

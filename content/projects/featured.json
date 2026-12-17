@@ -247,30 +247,6 @@
 			{ "key": "api",	"name": "API", 	"type": "devicon" },
 			{ "key": "nodejs", 		"name": "Node.js", 		"type": "devicon" }
 		]
-	},{
-		"project": "DomBets",
-		"url": "https://dom-bets.vercel.app/",
-		"repo": "POC",
-		"descriptionTitle": "Web3 Sport Betting Platform",
-		"description": "Dombets RD is a cutting-edge Web3 sports betting platform designed for the Dominican market and beyond.",
-		"imageOptions": [
-			{ "key": "size", 		"value": "large" }
-		],
-		"images": [
-			{ "key": "portfolio", "hover": "right", "h": "600", "w": "700",  "url": "/img/portfolio-mock_single_dombets.png" }
-		],
-		"stack": [
-			{ "key": "react", 		"name": "React", 		"type": "devicon" },
-			{ "key": "nodejs", 		"name": "Node.js", 		"type": "devicon" },
-			{ "key": "vercel", 		"name": "Vercel", 		"type": "devicon" },
-			{ "key": "prisma", 	"name": "PrimaDB", 		"type": "devicon" },
-			{ "key": "javascript", 	"name": "JavaScript", 	"type": "devicon" },
-			{ "key": "web3", 			"name": "Ethers.js", 				"type": "fat" },
-			{ "key": "web3", 		"name": "MagicLink", 				"type": "fat" },
-			{ "key": "web3", 		"name": "Infura", 			"type": "fat" },
-			{ "key": "web3", 		"name": "Polygon", 			"type": "fat" },
-			{ "key": "web3", 		"name": "IPFS", 			"type": "fat" }
-		]
 	},
 	{
 		"project": "Social Generator",

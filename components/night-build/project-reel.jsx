@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import { crew } from './crew'
+import LinkArrow from '../blocks/link-arrow'
+import { useEffect, useRef } from 'react'
 import s from '../../styles/ProjectReel.module.css'
 
 const cases = [
-  ['kitty', 'Kitty Game Composer', 'Creative tools', 'Make, test and play retro games in a local sandbox.', 'https://kitty-game-composer.vercel.app/', 'Kitty’s landing page for its local retro game sandbox.', '#f9a77c'],
-  ['proagents', 'ProAgents', 'Open source', 'Give a coding agent a profession, not just a prompt.', 'https://proagents.reposell.dev/', 'ProAgents’ original landing page for coding agent profiles.', '#b9f794'],
-  ['quisqueya', 'Quisqueya', 'Browser game', 'Walk through Dominican history and discover the pieces of its museum.', 'https://github.com/EnzoVezzaro/Quisqueya', 'The Quisqueya repository on GitHub, including its README.', '#ffd378'],
-  ['body4ai', 'Body4AI', 'Hardware reviews', 'See what an AI device actually does before you buy it.', 'https://www.body4ai.com/', 'Body4AI’s original hardware discovery homepage.', '#ffaf91'],
-  ['garage', 'AI Garage NYC', 'Local AI', 'Choose the hardware and get AI running on your own machine, together.', 'https://aigarage.nyc/', 'The “Your AI. Your Station.” homepage from AI Garage NYC.', '#b9aaff'],
+  ['kitty', 'Kitty Game Composer', 'Creative tools', 'Make, test, and play retro games in a local sandbox.', 'https://kitty-game-composer.vercel.app/', 'Kitty landing page showing the local retro game sandbox.', '#f9a77c'],
+  ['proagents', 'ProAgents', 'Open source', 'Give a coding agent a role, with the context to do the job.', 'https://proagents.reposell.dev/', 'ProAgents landing page showing coding agent profiles.', '#b9f794'],
+  ['quisqueya', 'Quisqueya', 'Browser game', 'Walk through Dominican history and uncover pieces of its museum.', 'https://github.com/EnzoVezzaro/Quisqueya', 'Quisqueya repository on GitHub, including its README.', '#ffd378'],
+  ['body4ai', 'Body4AI', 'Hardware reviews', 'See what an AI device actually does before you buy it.', 'https://www.body4ai.com/', 'Body4AI homepage for hardware reviews and discovery.', '#ffaf91'],
+  ['garage', 'AI Garage NYC', 'Local AI', 'Pick the right hardware and get AI running on your own machine.', 'https://aigarage.nyc/', 'AI Garage NYC homepage with the “Your AI. Your Station.” message.', '#b9aaff'],
 ]
 const capture = {
   kitty: [10522, 12532],
@@ -29,8 +29,8 @@ const range = (p, start, end) => clamp((p - start) / (end - start))
 const smooth = x => x * x * (3 - 2 * x)
 const art = (name, suffix = '') => '/img/night-build/' + name + suffix + '.webp'
 
-function BuilderCursor({ label, action, color, animate = {}, footer = false }) {
-  return <div className={footer ? s.footerCursor : s.pointer} data-build-cursor={footer ? undefined : label} data-footer-agent={footer ? label : undefined} style={{ '--cursor': color, ...animate }}>
+function BuilderCursor({ label, action, color, animate = {} }) {
+  return <div className={s.pointer} data-build-cursor={label} style={{ '--cursor': color, ...animate }}>
     <svg width="23" height="26" viewBox="0 0 19 22" aria-hidden="true"><path d="M2 2l14 10-7 1-2 6z" fill="currentColor" stroke="#0a1016" strokeWidth="1.4"/></svg>
     {label && <span>{label}{action && <b>{action}</b>}</span>}
   </div>
@@ -149,8 +149,7 @@ export default function ProjectReel() {
   return <section ref={reel} id="work" className={s.reel} aria-labelledby="work-title">
     <header className={s.intro}>
       <small>01 / Selected work · 2027</small>
-      <h2 id="work-title">Five projects.<br />Five worlds<span>.</span></h2>
-      <p>Watch the crew assemble each project. Keep scrolling to tour the page from top to bottom.</p>
+      <h2 id="work-title">Selected work<span>.</span></h2>
       <a href="#project-kitty">Start with Kitty <span aria-hidden="true">↓</span></a>
     </header>
     {cases.map(([slug, name, kind, line, url, alt, tint], i) =>
@@ -164,7 +163,7 @@ export default function ProjectReel() {
               <h3 id={'title-' + slug}>{name}</h3><p>{line}</p>
             </div>
             <nav aria-label={name + ' links'}>
-              <a href={url} aria-label={'Open ' + name}>{slug === 'quisqueya' ? 'GitHub repo' : 'Original site'} <span aria-hidden="true">↗</span></a>
+              <a href={url} target="_blank" rel="noreferrer" aria-label={'Open ' + name}>{slug === 'quisqueya' ? 'GitHub repository' : 'Original site'}<LinkArrow /></a>
               <a href={i + 1 < cases.length ? '#project-' + cases[i + 1][0] : '#notes'}
                 aria-label={i + 1 < cases.length ? 'Next project: ' + cases[i + 1][1] : 'Continue to About'}
                 className={s.nextProject}>↓</a>
@@ -177,15 +176,7 @@ export default function ProjectReel() {
 }
 
 export function ClosingScene() {
-  const [paused, setPaused] = useState(false)
-  const [active, setActive] = useState(false)
-  const footer = useRef(null)
-  useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setActive(entry.isIntersecting))
-    observer.observe(footer.current)
-    return () => observer.disconnect()
-  }, [])
-  return <footer id="contact" tabIndex={-1} ref={footer} data-crew-active={active && !paused} className={s.finale}>
+  return <footer id="contact" tabIndex={-1} className={s.finale}>
     <div className={s.horizon} aria-hidden="true">
       <svg viewBox="0 0 1000 560" fill="none" preserveAspectRatio="xMidYMid slice">
         <defs>
@@ -199,29 +190,14 @@ export function ClosingScene() {
             transform={'translate(' + (i * 13 - 64) + ' ' + (i * 15 - 29) + ')'}/>)}
       </svg>
     </div>
-    <div className={s.footerCrew} aria-hidden="true">
-      {crew.map(([name,,,color], j) => {
-        const right = j >= 5
-        return <BuilderCursor key={name} footer label={name} color={color} animate={{
-          '--sx': (right ? 75 + j % 3 * 6 : 5 + j % 3 * 7) + '%', '--sy': (12 + (j % 5) * 17) + '%',
-          '--dx': (right ? -1 : 1) * (10 + (j % 3) * 2) + 'vw',
-          '--dy': (j % 2 === 0 ? -1 : 1) * (5 + j % 3 * 3) + 'vh',
-          '--period': (10 + j % 4 * 2) + 's', '--delay': -j * 1.4 + 's'
-        }}/>
-      })}
-    </div>
     <div className={s.endContent}>
-      <small>New York City</small>
-      <h2>Let&apos;s Build <br />together</h2>
-      <a className={s.email} href="mailto:enzo-vezzaro@live.it">Get in touch <span>↗</span></a>
+      <small>Based in NYC. Open to new projects and collaborations.</small>
+      <h2>Let&apos;s build <br />something together.</h2>
+      <a className={s.email} href="mailto:enzo-vezzaro@live.it">Email me<LinkArrow /></a>
       <nav aria-label="Contact links">
-        <a href="https://github.com/EnzoVezzaro">GitHub ↗</a>
-        <a href="https://www.linkedin.com/in/enzo-vezzaro/">LinkedIn ↗</a>
-        <a href="/llms.txt">Agent notes ↗</a>
+        <a href="https://github.com/EnzoVezzaro" target="_blank" rel="noreferrer">GitHub<LinkArrow /></a>
+        <a href="https://www.linkedin.com/in/enzo-vezzaro/" target="_blank" rel="noreferrer">LinkedIn<LinkArrow /></a>
       </nav>
-      <button type="button" className={s.motionToggle} aria-pressed={paused} onClick={() => setPaused(p => !p)}>
-        {paused ? 'Resume cursor motion' : 'Pause cursor motion'}
-      </button>
     </div>
   </footer>
 }

@@ -1,76 +1,52 @@
+import LinkArrow from '../blocks/link-arrow'
 import { useState } from 'react'
 import s from '../../styles/HstackFeature.module.css'
 
-const repository = 'https://github.com/EnzoVezzaro/hstack'
-const fix = 'https://github.com/EnzoVezzaro/EnzoVezzaro.com/commit/02ea8fe6f60566ea2503c924cc89579509a6533b'
-const chunk = 'GET /_next/static/chunks/pages/index-2caba82a….js'
+import { hstack } from '../../content/selected-work'
 
-// A real defect from this site's own preview, retold as the loop HSTACK asks for.
-// Every line below was observed on the two Netlify deploys; nothing is simulated.
-const stations = [
-  ['Reproduce', 'See it fail before touching code.', 'The preview deployed green, but “Run the 2027 rebuild” did nothing.',
-    ['deploy 6b216c58      ready', 'click  “Run the 2027 rebuild”', '       → nothing happens', 'error  Unexpected token \'<\''],
-    'A green build was not the same as a working page.'],
-  ['Isolate', 'Find the one thing that is wrong.', 'The page’s JavaScript came back as the homepage’s HTML.',
-    [chunk, '200  content-type: text/html', '<!DOCTYPE html><html lang="en">…'],
-    'A catch-all rewrite answered every path, script files included, with the homepage.'],
-  ['Repair', 'Change the smallest thing.', 'Remove the rewrite: one file, nothing else.',
-    ['netlify.toml', '- [[redirects]]', '-   from = "/*"', '-   to = "/"', '-   status = 200', '+ # Let the Next.js runtime route pages,', '+ # API endpoints and framework assets.'],
-    'Commit 02ea8fe. The rest of the site was left alone.'],
-  ['Verify', 'Show it working where it failed.', 'Same file, same click, on the new deploy.',
-    ['deploy 6b216d16      ready', chunk, '200  content-type: application/javascript', 'click  “Run the 2027 rebuild”', '       → the rebuild starts'],
-    'Checked in a browser on the hosted preview, not only in the build log.'],
-]
-
-const stepColors = ['#7cc4fa', '#a7f396', '#ffc44a', '#6ee7b7']
+const repository = hstack.url
+const install = 'npx skills add EnzoVezzaro/hstack'
 
 export default function HstackFeature() {
-  const [active, setActive] = useState(0)
-  const [label, title, , evidence, note] = stations[active]
-  const accent = stepColors[active]
+  const [copyLabel, setCopyLabel] = useState('Copy command')
+  async function copyInstall() {
+    try {
+      await navigator.clipboard.writeText(install)
+      setCopyLabel('Copied')
+    } catch {
+      setCopyLabel('Select the command to copy')
+    }
+  }
+
   return <section id="hstack" tabIndex={-1} className={s.feature} aria-labelledby="hstack-title">
-    <header className={s.rail}>
-      <span><i aria-hidden="true" /> Featured project</span>
-      <span>How I work with agents</span>
-    </header>
-    <div className={s.grid}>
+    <div className={s.cover}>
       <div className={s.copy} data-feature-copy="">
+        <small>Open source &nbsp; / &nbsp; MIT license</small>
         <h2 id="hstack-title">HSTACK<span>.</span></h2>
-        <p>I got tired of babysitting terminals. So I wrote down how I want my coding agents to work: reproduce the real problem, change the smallest thing, and show me evidence before anything ships.</p>
-        <p>Nothing gets merged, deployed, or deleted until I say yes.</p>
-        <p className={s.meta}>65 Agent Skills <span>/</span> MIT license <span>/</span> v6</p>
-        <a className={s.repo} href={repository} target="_blank" rel="noreferrer">See HSTACK on GitHub <span aria-hidden="true">↗</span></a>
-        <span className={s.dock} data-logo-dock="" aria-hidden="true" />
+        <p>Every time I switched projects, I found myself explaining the same development workflow to my coding agents. I started keeping those instructions in reusable Markdown files. Over time, they became HSTACK.</p>
+        <a href={repository} target="_blank" rel="noreferrer">See HSTACK on GitHub<LinkArrow /></a>
       </div>
-      <figure className={s.case} data-feature-console="" aria-labelledby="hstack-case-title" style={{ '--hstack-accent': accent }}>
-        <div className={s.bannerWrap}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- Preserve exact HSTACK README banner artwork. */}
-          <img src="/img/night-build/h-stack-banner.png" width="1500" height="500" alt="HSTACK camo block H with code, notes, brain, and game panels connected by gold nodes" />
-        </div>
-        <header><span>Illustrative walkthrough</span><span>A real fix from this site</span></header>
-        <h3 id="hstack-case-title">The button that did nothing</h3>
-        <p className={s.request}>This portfolio’s own preview had this bug. Here is its fix, retold as the loop HSTACK is written to ask for.</p>
-        <div className={s.walk}>
-          <ol className={s.stations} aria-label="Walkthrough steps">
-            {stations.map(([name, , summary], i) => <li key={name} data-current={active === i} style={{ '--step-color': stepColors[i] }}>
-              <button type="button" aria-pressed={active === i} onClick={() => setActive(i)}>
-                <b aria-hidden="true">0{i + 1}</b> {name}
-              </button>
-              <p>{summary}</p>
-            </li>)}
-          </ol>
-          <div className={s.evidence} aria-live="polite" aria-atomic="true">
-            <small><span className={s.sr}>{label}: </span>Evidence</small>
-            <strong>{title}</strong>
-            <pre><code>{evidence.join('\n')}</code></pre>
-            <p>{note}</p>
-          </div>
-        </div>
-        <figcaption>
-          Illustrative: this retells <a href={fix} target="_blank" rel="noreferrer">commit 02ea8fe</a> as an example of the loop. It is not a recorded HSTACK run, and nothing on this page calls an AI model.
-        </figcaption>
-      </figure>
+      {/* eslint-disable-next-line @next/next/no-img-element -- Original HSTACK artwork. */}
+      <img className={s.art} decoding="async" src="/img/night-build/h-stack-banner.webp"
+        srcSet="/img/night-build/h-stack-banner-small.webp 1086w, /img/night-build/h-stack-banner.webp 2172w"
+        sizes="(max-width: 700px) clamp(438px, 135vw, 720px), 2172px" width="1500" height="500" alt="" />
+      <span className={s.dock} data-logo-dock="" aria-hidden="true" />
     </div>
-    <a className={s.onward} href="#work">Next: what I’ve been building <span aria-hidden="true">↓</span></a>
+    <div className={s.guide}>
+      <div>
+        <h3>How it works</h3>
+        <p>I give HSTACK a project name and a task. It locates the repository and assigns the work to the appropriate agents.</p>
+        <p>Free models handle most of the implementation. I use paid models for planning and review, and I decide what gets merged and deployed.</p>
+      </div>
+      <div>
+        <h3>Make it yours</h3>
+        <p>HSTACK works with the models you already use. Edit the Markdown files to define agent responsibilities, review requirements, and the checks a change must pass before it ships.</p>
+        <pre><code>{install}</code></pre>
+        <div className={s.actions}>
+          <button type="button" onClick={copyInstall} aria-live="polite">{copyLabel}</button>
+          <a href={repository + '#quick-start'} target="_blank" rel="noreferrer">Setup guide<LinkArrow /></a>
+        </div>
+      </div>
+    </div>
   </section>
 }

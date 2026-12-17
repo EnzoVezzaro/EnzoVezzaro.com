@@ -197,3 +197,6 @@ a {
 	background-clip: text;
 	-webkit-text-fill-color: transparent;
 }
+/* Hide the static classic markup while restoring the saved homepage. */
+html[data-restoring-edition] body { background:#0c0c0f; }
+html[data-restoring-edition] #__next { opacity:0; }

@@ -1,316 +1,345 @@
-// Agent cursors imported from AI Garage NYC (src/v2026/CardCursors.tsx):
-// SVG arrows in a non-interactive overlay, eased toward a chosen element
-// with requestAnimationFrame. The same cursors travel from the hero through
-// the story, HSTACK, project previews, and into the footer.
+// AI Garage NYC's three plain SVG arrows share one viewport and one spring
+// each, from editing the classic page to the last contact link.
 import { useEffect, useRef, useState } from 'react'
+import { chooseTarget } from './brain'
 import { stages } from './stage-registry'
+import { clamp, progress, smooth } from './build-script'
+import { heroBuild } from './hero-build'
+import { pageEdits } from './page-edits'
 import s from '../../styles/CardCursors.module.css'
 
 const ARROW = 'M4 2 L4 20 L9 15 L12.5 23 L15.5 21.5 L12 14 L19 14 Z'
 const COLORS = ['#3ddc84', '#5b8cff', '#f5c542']
-const ZONES = '[data-project-viewport]'
-const CHAPTERS = '#hero, #notes, #hstack, #work header, #contact'
-const CHAPTER_TARGETS = {
-  hero: '#intro, #links a, #hero aside nav a, #navigation nav a',
-  notes: '#notes h2, #notes p, #notes nav a, #notes summary',
-  hstack: '#hstack h2, #hstack [data-feature-console] button, #hstack [data-feature-console] pre, #hstack a',
-  work: '#work-title, #work header p, #work header a',
-  contact: '#contact small, #contact h2, #contact a, #contact button',
-}
-const TARGETS = '[data-ev-part],[data-ev-work="built"]'
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
-const damp = (current, target, lambda, dt) =>
-  current + (target - current) * (1 - Math.exp(-lambda * dt))
-// Critically damped spring: smooth ease-in and ease-out, zero overshoot,
-// frame-rate independent, and no speed discontinuity across distances.
 const spring = (pos, vel, target, omega, dt) => {
   const exp = Math.exp(-omega * dt)
   const dx = pos - target
   const temp = (vel + omega * dx) * dt
   return [target + (dx + temp) * exp, (vel - omega * temp) * exp]
 }
-const canPlay = () =>
-  !window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.innerWidth >= 720
 
 export default function CardCursors({ active = true, intro = null }) {
   const [enabled, setEnabled] = useState(false)
-
   useEffect(() => {
-    const onResize = () => setEnabled(canPlay())
-    onResize()
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => setEnabled(!motion.matches)
+    sync()
+    motion.addEventListener('change', sync)
+    return () => motion.removeEventListener('change', sync)
   }, [])
-
-  return enabled ? <CursorStage active={active} intro={intro} /> : null
+  return active && enabled ? <CursorStage intro={intro} /> : null
 }
 
-function CursorStage({ active, intro }) {
+// Project poses are already computed by the scene's scroll script. The green
+// arrow frames and places artwork, blue types, yellow connects links.
+function readPreviews(pool, tasks) {
+  for (const frame of document.querySelectorAll('[data-stage-ready] iframe')) {
+    const r = frame.getBoundingClientRect()
+    if (r.bottom < 20 || r.top > innerHeight - 20) continue
+    const chapter = frame.closest('[data-original-project]')
+    const scene = stages.get(chapter)
+    const roles = scene?.pose?.roles ?? []
+    roles.forEach((role, i) => {
+      if (!role?.active) return
+      const x = r.left + role.x, y = r.top + role.y
+      if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) return
+      const { guide, caret } = role
+      const box = caret ? { left: r.left + caret.x, top: r.top + caret.top, width: 2, height: caret.bottom - caret.top }
+        : { left: r.left + guide.x, top: r.top + guide.y, width: guide.w, height: guide.h }
+      const worker = [0, 1, 0, 2][i]
+      if (!tasks[worker]) tasks[worker] = { task: 'preview', x, y, box }
+    })
+    for (const { node: el, slot } of scene?.targets ?? []) {
+      if (el.dataset.evWork === 'queued' || el.hasAttribute('data-ev-active') || el.style.getPropertyValue('--ev-step') === '0') continue
+      // During assembly the iframe stays at its origin. Reuse the untransformed
+      // slots instead of forcing layout after every edit inside the iframe.
+      const rect = scene.pose?.phase === 'done' ? el.getBoundingClientRect()
+        : { left: slot.x, top: slot.y, bottom: slot.y + slot.h, width: slot.w }
+      const top = r.top + Math.max(0, rect.top)
+      const bottom = r.top + Math.min(r.height, rect.bottom)
+      if (bottom <= 20 || top >= innerHeight - 24 || bottom - top < 8 || rect.width < 8) continue
+      pool.push({ el, left: r.left + rect.left, top, width: rect.width, height: bottom - top })
+    }
+  }
+}
+
+function openingTasks(selector) {
+  const target = document.querySelector(selector) ?? document.querySelector('#hero') ?? document.body
+  const r = target.getBoundingClientRect()
+  const top = clamp(r.top - 5, 8, innerHeight - 136)
+  const bottom = Math.min(innerHeight - 97, top + r.height + 10)
+  const left = Math.max(7, r.left - 5), right = Math.min(innerWidth - 7, r.right + 5)
+  return [
+    { x: left, y: top }, { x: right, y: bottom }, { x: left + (right - left) * .67, y: top },
+  ].map(point => ({ ...point, task: 'intro' }))
+}
+
+// Between edits, move over real items without marking them.
+function inspect(walker, i, pool, used, now) {
+  let target = pool.find(t => t.el === walker.target && !used.has(t.el))
+  if (!target || now >= walker.until) {
+    target = chooseTarget(walker, i, pool, used)
+    walker.target = target?.el
+    walker.start = now
+    walker.until = now + 1550 + i * 265
+  }
+  if (!target) return {
+    task: 'inspect',
+    x: innerWidth * (.22 + .28 * i + Math.sin(now / 730 + i) * .1),
+    y: innerHeight * (.35 + .12 * i + Math.cos(now / 850 + i) * .09),
+  }
+  used.add(target.el)
+  const { left, top, width, height } = target
+  const age = now - walker.start
+  const sweep = smooth(progress(age, 330, 1150 + i * 150))
+  const x = left + width * (.08 + sweep * .84)
+  const y = top + height + 2
+  return { task: 'inspect', x, y }
+}
+
+function paintTool(tool, box) {
+  if (!box) {
+    if (!tool.hidden) tool.hidden = true
+    return
+  }
+  const { left, top, width, height } = box
+  if (tool.hidden) tool.hidden = false
+  tool.style.transform = 'translate3d(' + left + 'px, ' + top + 'px, 0)'
+  tool.style.width = width + 'px'
+  tool.style.height = height + 'px'
+  const kind = width <= 2 || height <= 2 ? s.rule : s.selection
+  if (tool.className !== kind) tool.className = kind
+}
+
+function CursorStage({ intro }) {
   const stageRef = useRef(null)
-  // The intro advances every half second; read it from the loop without
-  // restarting the animation on each step.
-  const activeRef = useRef(active)
-  activeRef.current = active
   const introRef = useRef(intro)
   introRef.current = intro
 
   useEffect(() => {
     const stage = stageRef.current
-    if (!stage) return
-    const marks = Array.from(stage.querySelectorAll('[data-card-cursor]'))
-    if (!marks.length) return
-
-    const zoneOf = target => {
-      const frame = target?.ownerDocument?.defaultView?.frameElement
-      return frame?.closest(ZONES) ?? target?.closest?.(CHAPTERS) ?? null
-    }
-    const center = target => {
-      const r = target.getBoundingClientRect()
-      const frame = target.ownerDocument?.defaultView?.frameElement
-      const f = frame?.getBoundingClientRect()
-      return { x: (f?.left ?? 0) + r.left + r.width / 2, y: (f?.top ?? 0) + r.top + r.height / 2 }
-    }
-    const targetVisible = (el, onScreen, outerChapters) => {
-      if (!el?.isConnected) return false
-      const frame = el.ownerDocument?.defaultView?.frameElement
-      if (frame) {
-        const zone = frame.closest(ZONES)
-        if (!zone || !onScreen.includes(zone)) return false
-        const fr = frame.getBoundingClientRect()
-        const r = el.getBoundingClientRect()
-        if (r.width < 2 || r.height < 2) return false
-        if (r.bottom <= 8 || r.top >= fr.height - 8 || r.right <= 8 || r.left >= fr.width - 8) return false
-        const cx = fr.left + r.left + r.width / 2
-        const cy = fr.top + r.top + r.height / 2
-        return cx > 24 && cx < window.innerWidth - 24 && cy > 24 && cy < window.innerHeight - 24
-      }
-      const chapter = el.closest(CHAPTERS)
-      if (!chapter || !outerChapters.includes(chapter)) return false
-      const r = el.getBoundingClientRect()
-      if (r.width < 2 || r.height < 2) return false
-      const cx = r.left + r.width / 2
-      const cy = r.top + r.height / 2
-      return cx > 24 && cx < window.innerWidth - 24 && cy > 24 && cy < window.innerHeight - 24
-    }
-    // Work inside a container the visitor can see. When a project preview is in
-    // view, focus there; otherwise roam across the visible page chapter.
-    const visibleZones = zones => zones.filter(zone => {
-      const r = zone.getBoundingClientRect()
-      return r.bottom > 60 && r.top < window.innerHeight - 60
-    })
-    const visibleChapters = () => Array.from(document.querySelectorAll(CHAPTERS)).filter(el => {
-      const r = el.getBoundingClientRect()
-      return r.bottom > 60 && r.top < window.innerHeight - 60
-    })
-    const targetsIn = zones => {
-      const pool = []
-      for (const zone of zones) {
-        const frame = zone.querySelector('iframe')
-        const doc = frame?.contentDocument
-        if (!doc) continue
-        const fr = frame.getBoundingClientRect()
-        for (const el of doc.querySelectorAll(TARGETS)) {
-          const r = el.getBoundingClientRect()
-          if (r.width < 2 || r.height < 2) continue
-          if (r.bottom <= 8 || r.top >= fr.height - 8 || r.right <= 8 || r.left >= fr.width - 8) continue
-          const cx = fr.left + r.left + r.width / 2
-          const cy = fr.top + r.top + r.height / 2
-          if (cx > 24 && cx < window.innerWidth - 24 && cy > 24 && cy < window.innerHeight - 24) {
-            pool.push(el)
-          }
-        }
-      }
-      return pool
-    }
-    const chapterTargetsIn = chapters => {
-      const pool = []
-      for (const ch of chapters) {
-        const key = ch.id || (ch.closest('#work') ? 'work' : '')
-        const sel = CHAPTER_TARGETS[key]
-        if (!sel) continue
-        for (const el of ch.querySelectorAll(sel)) {
-          const r = el.getBoundingClientRect()
-          if (r.width < 2 || r.height < 2) continue
-          const cx = r.left + r.width / 2
-          const cy = r.top + r.height / 2
-          if (cx > 24 && cx < window.innerWidth - 24 && cy > 24 && cy < window.innerHeight - 24) {
-            pool.push(el)
-          }
-        }
-      }
-      return pool
-    }
-    const pickTarget = (pool, current, used) => {
-      const fresh = pool.filter(el => el !== current && !used.has(el))
-      const candidates = fresh.length ? fresh : pool.filter(el => el !== current)
-      const list = candidates.length ? candidates : pool
-      return list[Math.floor(Math.random() * list.length)] ?? null
-    }
-
-    const activePoses = zones => {
-      const out = []
-      for (const zone of zones) {
-        const chapter = zone.closest('[data-original-project]')
-        const frame = zone.querySelector('iframe')
-        const pose = chapter ? stages.get(chapter)?.pose : null
-        if (!pose?.roles || !frame) continue
-        const fr = frame.getBoundingClientRect()
-        for (const role of pose.roles) {
-          if (!role?.active) continue
-          const x = fr.left + role.x
-          const y = fr.top + role.y
-          if (x > 24 && x < window.innerWidth - 24 && y > 24 && y < window.innerHeight - 24) {
-            out.push({ x, y, zone, fr })
-          }
-        }
-      }
-      return out
-    }
-
-    // No project or chapter needs to be in view yet: the intro can start from
-    // the classic page before the 2027 edition mounts.
-    const walkers = marks.map((el, i) => ({
-      el,
-      x: clamp(window.innerWidth * (0.3 + i * 0.2), 40, window.innerWidth - 40),
-      y: clamp(window.innerHeight * 0.62, 40, window.innerHeight - 40),
-      vx: 0,
-      vy: 0,
-      opacity: 0,
-      target: null,
-      home: null,
-      homeTop: 0,
-      homeLeft: 0,
-      until: 0,
-      phase: i * 1.7,
+    const walkers = Array.from(stage.querySelectorAll('[data-card-cursor]'), (el, i) => ({
+      el, tool: el.previousElementSibling, visits: new WeakMap(),
+      x: innerWidth * (.3 + i * .2), y: innerHeight * .62, vx: 0, vy: 0,
     }))
+    let assemble, edits, raf, pointer, cannabis, mosaic, tasks = [], pool = []
+    let previewDirty = false, pagePool = [], pageTasks = []
+    let dirty = true, last = performance.now(), lastScroll = last
+    const invalidate = () => { dirty = true }
+    const updatePreview = () => { previewDirty = true }
+    const scroll = () => {
+      lastScroll = performance.now()
+      // Tabbing can scroll the focused link into view after focusin fires.
+      if (!pointer?.keyboard || pointer.control !== document.activeElement) pointer = null
+      invalidate()
+    }
+    function point(event) {
+      if (introRef.current) return
+      const control = event.target.closest?.('a,button,summary')
+      if (event.type === 'focusin' && !control) return
+      pointer = { control, keyboard: event.type === 'focusin', x: event.clientX, y: event.clientY, until: performance.now() + 1150 }
+    }
+    function spar(event) {
+      if (event.target !== mosaic?.board) return
+      const { id, direction, x, y } = event.detail
+      const w = walkers[id]
+      if (!w) return // The visitor's real mouse is never moved.
+      if (event.type === 'mona-windup') {
+        w.brace = { direction, until:performance.now() + 600 }
+        return
+      }
+      w.brace = null
+      const { bounds } = mosaic
+      const distance = Math.min(175, bounds.width * .32)
+      const away = x + direction * distance
+      w.recoil = {
+        until: performance.now() + 1050,
+        x: bounds.left + clamp(away, 15, bounds.width - 24),
+        y: bounds.top + (y > bounds.height / 2 ? 22 : bounds.height - 26),
+      }
+      w.vx = direction * distance * 4
+      w.vy = -360
+      w.el.querySelector('svg').animate([
+        { transform: 'rotate(0)' }, { transform: 'rotate(' + direction * 360 + 'deg)' },
+      ], { duration: 550, easing: 'ease-out' })
+    }
+    const resize = new ResizeObserver(invalidate)
+    resize.observe(document.body)
+    window.addEventListener('scroll', scroll, { passive: true })
+    window.addEventListener('resize', scroll)
+    window.addEventListener('pointermove', point, { passive: true })
+    window.addEventListener('pointerdown', point, { passive: true })
+    window.addEventListener('focusin', point)
+    document.addEventListener('portfolio-stage-ready', invalidate)
+    document.addEventListener('portfolio-stage-frame', updatePreview)
+    document.addEventListener('click', invalidate)
+    document.addEventListener('toggle', invalidate, true)
+    document.addEventListener('mona-windup', spar)
+    document.addEventListener('mona-swat', spar)
 
-    let raf = 0
-    let last = performance.now()
-    const frame = now => {
+    function frame(now) {
       raf = requestAnimationFrame(frame)
-      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000))
+      const dt = clamp((now - last) / 1000, .001, .05)
       last = now
-
-      const introNow = introRef.current
-      const introActive = !!introNow && activeRef.current
-      const introTarget = introActive ? document.querySelector(introNow.selector) : null
-
-      const currentZones = Array.from(document.querySelectorAll(ZONES))
-      const onScreen = visibleZones(currentZones)
-      const outerChapters = visibleChapters()
-      const projectPool = onScreen.length ? targetsIn(onScreen) : []
-      const pool = projectPool.length ? projectPool : chapterTargetsIn(outerChapters)
-      const poses = onScreen.length ? activePoses(onScreen) : []
-      const used = new Set(walkers.map(w => w.target).filter(Boolean))
-      const activeContainers = onScreen.length ? onScreen : outerChapters
-      const footerPaused = document.querySelector('#contact[data-crew-active="false"]') && outerChapters.some(c => c.id === 'contact') && !onScreen.length
-
-      walkers.forEach((walker, idx) => {
-        if (walker.home?.isConnected) {
-          const hr = walker.home.getBoundingClientRect()
-          if (walker.opacity > 0.02) {
-            walker.x += hr.left - walker.homeLeft
-            walker.y += hr.top - walker.homeTop
-          }
-          walker.homeLeft = hr.left
-          walker.homeTop = hr.top
+      const opening = introRef.current
+      if (opening) {
+        cannabis = null
+        if (edits) {
+          edits.reset()
+          edits = null
+          pointer = null
+          pool = []
         }
-
-        if (footerPaused && !introActive) return
-
-        const activePose = introActive ? null : poses[idx] ?? null
-        let desiredX
-        let desiredY
-        if (introActive) {
-          // One continuous set: the same arrows that roam the finished page
-          // work the intro, gathered around whatever the step is changing.
-          walker.target = null
-          walker.until = 0
-          const anchor = introTarget ?? document.querySelector('#hero') ?? document.body
-          const r = anchor.getBoundingClientRect()
-          const angle = now / 2400 + (idx * Math.PI * 2) / walkers.length
-          desiredX = r.left + r.width / 2 + Math.cos(angle) * 20
-          desiredY = r.top + r.height / 2 + Math.sin(angle) * 16
-          if (introTarget) {
-            walker.home = introTarget
-            walker.homeLeft = r.left
-            walker.homeTop = r.top
-          }
-        } else if (activePose) {
-          walker.home = activePose.zone
-          const hr = walker.home.getBoundingClientRect()
-          walker.homeLeft = hr.left
-          walker.homeTop = hr.top
-          desiredX = activePose.x
-          desiredY = activePose.y
+        if (opening.step < 3) {
+          tasks = openingTasks(opening.selector)
         } else {
-          if (walker.target && (!targetVisible(walker.target, onScreen, outerChapters) || (projectPool.length && !walker.target.ownerDocument?.defaultView?.frameElement))) {
-            used.delete(walker.target)
-            walker.target = null
-            walker.until = 0
+          if (!assemble) assemble = heroBuild(now)
+          tasks = assemble(now)
+        }
+      } else {
+        assemble = null
+        if (!edits) {
+          edits = pageEdits()
+          dirty = true
+        }
+        // An iframe sends poses while it builds, even at a standstill.
+        // Only remeasure the surrounding portfolio when its geometry changes.
+        if (dirty || previewDirty) {
+          tasks = []
+          pool = []
+          readPreviews(pool, tasks)
+          if (dirty) {
+            cannabis = document.getElementById('activism')?.getBoundingClientRect()
+            const board = document.querySelector('[data-mona-board]')
+            const bounds = board?.getBoundingClientRect()
+            mosaic = bounds && bounds.top >= 0 && bounds.bottom <= innerHeight ?
+              { board, bounds, canvas:board.querySelector('canvas'), start:mosaic?.start ?? now } : null
+            pagePool = []
+            pageTasks = []
+            edits.read(pagePool, pageTasks)
           }
-          if (activeContainers.length && (!walker.target || now >= walker.until)) {
-            if (pool.length) {
-              const next = pickTarget(pool, walker.target, used)
-              if (next) {
-                used.delete(walker.target)
-                used.add(next)
-                walker.target = next
-                walker.home = zoneOf(next) ?? walker.home
-                const hr = walker.home.getBoundingClientRect()
-                walker.homeLeft = hr.left
-                walker.homeTop = hr.top
-                walker.until = now + 1800 + Math.random() * 1400
-              }
-            } else if (activeContainers.length && !activeContainers.includes(walker.home)) {
-              walker.home = activeContainers[Math.floor(Math.random() * activeContainers.length)]
-              const hr = walker.home.getBoundingClientRect()
-              walker.homeLeft = hr.left
-              walker.homeTop = hr.top
+          pool.push(...pagePool)
+          pageTasks.forEach((task,i) => { if (!tasks[i]) tasks[i] = task })
+          dirty = previewDirty = false
+        }
+      }
+
+      // Keep even an instant hash jump legible on a slow frame. Nearby edits
+      // still use the full spring response to track the writing edge.
+      const width = innerWidth, height = innerHeight
+      const maxTravel = Math.hypot(width, height) * Math.min(.13, dt * 6)
+      const used = new Set()
+      let follow
+      if (pointer && now < pointer.until && !opening) {
+        const control = pointer.control
+        if (control?.isConnected) {
+          const box = control.getBoundingClientRect()
+          if (box.bottom > 0 && box.top < innerHeight) {
+            used.add(control)
+            follow = { task: 'follow', x: box.right, y: box.bottom, box }
+          }
+        } else if (Number.isFinite(pointer.x)) {
+          follow = { task: 'follow', x: pointer.x + 32, y: pointer.y + 22 }
+        }
+      }
+      // A timed preview keeps its workers even when the visitor stops scrolling.
+      const working = i => opening || tasks[i]?.task === 'preview' || now - lastScroll < 650 + i * 180
+      const follower = follow && [2, 0, 1].find(i => !working(i) || !tasks[i])
+      const mona = mosaic?.canvas.parentElement.hasAttribute('data-rendered') && mosaic.canvas.getBoundingClientRect()
+      const turn = mona ? (now - mosaic.start) / 1000 : 0
+      walkers.forEach((w, i) => {
+        // Take turns getting curious. Only actual tip contact counts as a poke.
+        const visit = mona && !working(i) && !follow && i === Math.floor(turn / 11) % walkers.length
+        let job
+        if (mona && w.brace?.until > now && !working(i)) {
+          job = { task:'brace', x:mona.left + mona.width * (.5 + w.brace.direction * .31), y:mona.top + mona.height * .47 }
+        } else if (mona && w.recoil?.until > now && !working(i)) {
+          job = { task:'recoil', ...w.recoil }
+        } else if (visit) {
+          const { bounds } = mosaic
+          const phase = turn % 11
+          if (phase >= 4 && phase < 8.5) {
+            const cx = mona.left + mona.width * .5
+            if (!w.teasing) w.side = cx < bounds.left + bounds.width / 2 ? 1 : -1
+            w.teasing = true
+            const reach = .52 + .43 * Math.cos((phase - 4) * Math.PI * 2 / 1.5)
+            job = { task:'mona', x:cx + w.side * mona.width * reach, y:mona.top + mona.height * .38 }
+          } else {
+            w.teasing = false
+            job = {
+              task:'mona',
+              x: bounds.left + bounds.width * (.5 + .26 * Math.sin(turn / 2.4)),
+              y: bounds.top + bounds.height * (.5 + .22 * Math.cos(turn / 1.35)),
             }
           }
-
-          if (walker.target) {
-            const point = center(walker.target)
-            desiredX = point.x + Math.sin(now / 1100 + walker.phase) * 5
-            desiredY = point.y + Math.cos(now / 1300 + walker.phase) * 4
-          } else {
-            const home = walker.home?.isConnected ? walker.home : activeContainers[0]
-            const r = home?.getBoundingClientRect() ?? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }
-            desiredX = r.left + r.width * 0.5 + Math.sin(now / 900 + walker.phase) * Math.min(80, r.width * 0.18)
-            desiredY = r.top + r.height * 0.6 + Math.cos(now / 1100 + walker.phase) * Math.min(60, r.height * 0.18)
-          }
-        }
-
-        const x = clamp(desiredX, 24, Math.max(24, window.innerWidth - 24))
-        const y = clamp(desiredY, 24, Math.max(24, window.innerHeight - 24))
-
-        if (walker.opacity < 0.02 && !introActive && activeContainers.length) {
-          walker.x = x
-          walker.y = y
-          walker.vx = 0
-          walker.vy = 0
         } else {
-          const omega = introActive ? 7.5 : activePose ? 9.5 : 4.6
-          ;[walker.x, walker.vx] = spring(walker.x, walker.vx, x, omega, dt)
-          ;[walker.y, walker.vy] = spring(walker.y, walker.vy, y, omega, dt)
+          w.teasing = false
+          job = (working(i) ? tasks[i] : null) ?? (i === follower ? follow : inspect(w, i, pool, used, now))
         }
-
-        const visibleOnPage = activeRef.current && (introActive || activeContainers.length > 0)
-        walker.opacity = damp(walker.opacity, visibleOnPage ? 1 : 0, 9, dt)
-
-        walker.el.style.transform = `translate3d(${walker.x.toFixed(2)}px, ${walker.y.toFixed(2)}px, 0)`
-        walker.el.style.opacity = walker.opacity.toFixed(3)
+        const editing = job.task === 'build' || job.task === 'preview'
+        const inCannabis = w.smoking
+        const omegaBase = job.task === 'assemble' ? 58 : editing ? 34 : job.task === 'inspect' ? 10 : 16
+        const omega = inCannabis ? omegaBase * 0.18 : omegaBase
+        // Let the springs carry the wobble in and out. Keep editing tips precise.
+        const wander = inCannabis && job.task === 'inspect'
+        const beat = now / (340 + 47 * i) + i * 2.1
+        const x = clamp(job.x - 4 + (wander ? 14 * Math.sin(beat) : 0), 3, width - 23)
+        const y = clamp(job.y - 2 + (wander ? 8 * Math.sin(2 * beat) - 3 : 0), 3, height - 23)
+        const [nextX, vx] = spring(w.x, w.vx, x, omega, dt)
+        const [nextY, vy] = spring(w.y, w.vy, y, omega, dt)
+        const dx = nextX - w.x, dy = nextY - w.y
+        const travelCap = inCannabis ? maxTravel * 0.18 : maxTravel
+        const scale = Math.min(1, travelCap / Math.max(1, Math.hypot(dx, dy)))
+        w.x = clamp(w.x + dx * scale, 3, width - 23)
+        w.y = clamp(w.y + dy * scale, 3, height - 23)
+        w.vx = vx * scale
+        w.vy = vy * scale
+        // The full-width section can share the screen with Garage or Contact.
+        const smoking = !!cannabis && w.y + 2 >= cannabis.top && w.y + 2 < cannabis.bottom
+        if (smoking !== w.smoking) {
+          w.smoking = smoking
+          w.el.toggleAttribute('data-smoking', smoking)
+        }
+        if (job.task !== w.el.dataset.cursorTask) w.el.dataset.cursorTask = job.task
+        w.el.style.transform = 'translate3d(' + w.x.toFixed(2) + 'px, ' + w.y.toFixed(2) + 'px, 0)'
+        if (mona && !working(i) && job.task !== 'recoil') {
+          const x = w.x + 4 - mosaic.bounds.left
+          const y = w.y + 2 - mosaic.bounds.top
+          const inside = x >= 0 && x <= mosaic.bounds.width && y >= 0 && y <= mosaic.bounds.height
+          if (inside || w.inMosaic) {
+            mosaic.board.dispatchEvent(new CustomEvent('mona-visit', { detail: { id:i, x, y, color: COLORS[i], lead:visit && !w.teasing } }))
+          }
+          w.inMosaic = inside
+        }
+        paintTool(w.tool, job.box)
       })
     }
     raf = requestAnimationFrame(frame)
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(raf)
+      resize.disconnect()
+      edits?.reset()
+      window.removeEventListener('scroll', scroll)
+      window.removeEventListener('resize', scroll)
+      window.removeEventListener('pointermove', point)
+      window.removeEventListener('pointerdown', point)
+      window.removeEventListener('focusin', point)
+      document.removeEventListener('portfolio-stage-ready', invalidate)
+      document.removeEventListener('portfolio-stage-frame', updatePreview)
+      document.removeEventListener('click', invalidate)
+      document.removeEventListener('toggle', invalidate, true)
+      document.removeEventListener('mona-windup', spar)
+      document.removeEventListener('mona-swat', spar)
+    }
   }, [])
 
   return <div className={s.cursors} ref={stageRef} data-card-cursors="" aria-hidden="true">
     {COLORS.map(color =>
-      <span key={color} className={s.cursor} data-card-cursor="" style={{ '--cursor-color': color }}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ARROW} /></svg>
-      </span>)}
+      <div key={color} style={{ '--cursor-color': color }}>
+        <i hidden />
+        <span className={s.cursor} data-card-cursor="">
+          <span className={s.smoke}><i /><i /><i /><i /><i /></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ARROW} /></svg>
+        </span>
+      </div>)}
   </div>
 }

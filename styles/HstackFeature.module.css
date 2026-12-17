@@ -1,106 +1,66 @@
-/* HSTACK is the hinge between the story and the work: same dark ruled shell, one real case. */
 .feature {
+  --gold:#ffd16a;
   width:min(calc(100% - var(--page-gutter) * 2),1672px);
-  margin:clamp(20px,4.5vw,70px) auto 0;
-  border-block:1px solid var(--line);
+  margin:clamp(28px,5vw,80px) auto;
+  background:#0e1412;
+  border:1px solid #303933;
+  border-radius:6px;
+  overflow:clip;
+}
+.cover {
   position:relative;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  align-items:center;
+  isolation:isolate;
 }
-.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-.feature .rail {
-  display:flex; justify-content:space-between; align-items:center;
-  min-height:55px; gap:14px; border-bottom:1px solid var(--line);
-  color:var(--mist); font:600 11px/1.4 var(--font-accent);
-  text-transform:uppercase; letter-spacing:.08em;
+.copy { padding:clamp(36px,4vw,74px) 0 clamp(36px,4vw,74px) 4vw; z-index:1; }
+.feature .copy small, .feature .copy h2 span { color:var(--gold); }
+.feature .copy h2 { font-size:min(10vw,178px); line-height:.95; letter-spacing:-.075em; margin:.15em 0; }
+.copy p { font-size:clamp(17px,1.5vw,24px); line-height:1.45; max-width:37ch; color:#eceee6; text-wrap:pretty; }
+.feature .copy a, .actions a {
+  gap: 5px;
+  display:inline-flex; align-items:center; min-height:44px;
+  text-decoration:underline; text-underline-offset:5px; font-weight:650; font-size:15px;
 }
-.rail span:first-child { display:inline-flex; align-items:center; gap:8px; color:var(--snow); }
-.rail i { width:8px; height:8px; background:var(--ice); border-radius:1px; }
-.grid {
-  display:grid; grid-template-columns:minmax(0,.82fr) minmax(0,1.35fr);
-  gap:clamp(30px,5vw,96px); padding:clamp(40px,6vw,96px) 0;
+.feature .copy a { margin-top:15px; color:var(--gold); }
+.feature .copy a:hover { color:white; }
+.art {
+  position:absolute; right:0; width:53%; height:100%; object-fit:cover; z-index:-1;
+  mask-image:linear-gradient(to right,transparent,black 22%);
 }
-.copy { display:flex; flex-direction:column; align-items:flex-start; min-width:0; align-self:start; }
-/* On tall enough screens the copy (and the logo's dock under it) stays beside the walkthrough. */
-@media (min-width:768px) and (min-height:760px) { .copy { position:sticky; top:84px; } }
-.feature .copy h2 { font-size:clamp(56px,8.4vw,150px); line-height:.9; letter-spacing:-.063em; margin:0 0 8px; }
-.feature .copy p { margin:18px 0 0; font-size:clamp(17px,1.4vw,22px); line-height:1.5; max-width:31ch; color:#d4d3cc; text-wrap:pretty; }
-.feature .copy p + p { color:var(--snow); font-weight:650; }
-.feature .copy .meta { font:600 11px/1.55 var(--font-accent); letter-spacing:.09em; text-transform:uppercase; color:var(--mist); font-weight:600; }
-.meta span { color:var(--ice); margin-inline:4px; }
-.feature .repo { display:inline-flex; align-items:center; gap:12px; min-height:46px; margin-top:16px; padding-inline:16px;
-  background:var(--ice); color:#14110e; border-radius:3px; font-size:14px; font-weight:750; }
-.feature .repo:hover { background:#ff9c64; color:#14110e; }
-/* Reserved station for the traveling logo; nothing else may sit here. */
-.dock { display:block; width:clamp(96px,9.5vw,150px); aspect-ratio:1; margin-top:clamp(24px,3vw,48px); }
-
-/* Styled after the HSTACK README visuals: deep forest-obsidian ground, camo-grid, warm gold nodes. */
-.case {
-  margin:0; min-width:0; border-radius:10px;
-  border:1px solid #2b3a2b;
-  background-color:#0b100e;
-  background-image:
-    radial-gradient(65% 50% at 50% 0%, rgba(255, 196, 74, 0.08), transparent 70%),
-    linear-gradient(to right, rgba(67, 99, 63, 0.14) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(67, 99, 63, 0.14) 1px, transparent 1px);
-  background-size:auto, 28px 28px, 28px 28px;
-  padding:clamp(18px,2.4vw,34px);
-  box-shadow:0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(239, 231, 206, 0.06);
+.dock { width:clamp(48px,6vw,106px); aspect-ratio:1; position:absolute; right:2%; bottom:6%; }
+.guide {
+  background:#efeee7; color:#141811; display:grid; grid-template-columns:1fr 1fr;
+  gap:6vw; padding:clamp(28px,3vw,52px) 4vw;
 }
-.bannerWrap {
-  margin:-4px 0 18px; border-radius:7px; overflow:hidden;
-  border:1px solid #263626; background:#090d0b;
+.guide > div { min-width:0; }
+.feature .guide h3 { color:#182419; font-size:clamp(26px,2.75vw,48px); font-weight:750; letter-spacing:-.05em; }
+.guide p { margin-top:14px; max-width:52ch; color:#393e34; font-size:clamp(16px,1.28vw,21px); line-height:1.5; }
+.guide pre {
+  white-space:pre-wrap; overflow-wrap:anywhere; user-select:all; margin:20px 0 10px;
+  border-top:1px solid #b6baae; padding-top:16px; color:#30592c;
+  font:600 clamp(14px,1.22vw,20px)/1.5 var(--font-accent); letter-spacing:-.035em;
 }
-.bannerWrap img { display:block; width:100%; height:auto; }
-.case > header { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 12px; padding-bottom:12px; border-bottom:1px solid #243324;
-  color:#98a895; font:600 10px/1.4 var(--font-accent); letter-spacing:.11em; text-transform:uppercase; }
-.case > header span:first-child { color:#ffc44a; }
-.case h3 { margin:20px 0 6px; color:#efe7ce; font-size:clamp(24px,2.3vw,36px); line-height:1.05; letter-spacing:-.04em; font-weight:780; }
-.request { margin:0; color:#b8c4b4; font-size:15px; line-height:1.5; max-width:52ch; }
-.walk { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:clamp(18px,2.4vw,32px); margin-top:24px; }
-
-/* Layer/pipeline station list matching HSTACK architecture & ship-pipeline diagrams. */
-.stations { list-style:none; margin:0; padding:0; position:relative; }
-.stations::before { content:''; position:absolute; left:10px; top:22px; bottom:22px; width:2px;
-  background:linear-gradient(180deg, #3b5336 0%, #ffc44a 50%, #3b5336 100%); opacity:.65; }
-.stations li { position:relative; padding:0 0 12px 34px; }
-.stations li::before { content:''; position:absolute; left:5px; top:17px; width:12px; height:12px;
-  border:2px solid var(--step-color, #ffc44a); border-radius:3px; background:#0b100e; box-sizing:border-box;
-  transition:background-color .18s ease, box-shadow .18s ease; }
-.stations li[data-current="true"]::before { background:var(--step-color, #ffc44a); box-shadow:0 0 12px var(--step-color, #ffc44a); }
-.stations button { display:flex; align-items:center; gap:10px; min-height:44px; width:100%; padding:0 12px; margin-left:-10px; text-align:left;
-  color:#efe7ce; font:700 16px/1.2 var(--display); border-radius:6px; border:1px solid transparent; transition:background-color .18s ease, border-color .18s ease; }
-.stations button b { color:var(--step-color, #ffc44a); font:600 10px var(--font-accent); letter-spacing:.08em; }
-.stations button[aria-pressed="true"] { background:rgba(34, 48, 34, 0.72); border-color:var(--step-color, #ffc44a); }
-.stations button:hover:not([aria-pressed="true"]) { background:rgba(30, 42, 31, 0.48); border-color:#354a35; }
-.stations p { margin:4px 0 0; color:#98a895; font-size:14px; line-height:1.45; }
-
-.evidence { min-width:0; border:1px solid rgba(255, 196, 74, 0.32); border-radius:8px; background:#070b0a; padding:18px; align-self:start;
-  box-shadow:inset 0 1px 0 rgba(255, 196, 74, 0.08); }
-.evidence small { display:inline-block; padding:2px 8px; border-radius:4px; border:1px solid var(--hstack-accent, #ffc44a);
-  color:var(--hstack-accent, #ffc44a); font:600 10px/1.4 var(--font-accent); letter-spacing:.1em; text-transform:uppercase; }
-.evidence strong { display:block; margin:10px 0 12px; color:#efe7ce; font-size:clamp(17px,1.5vw,21px); line-height:1.2; font-weight:740; }
-.evidence pre { margin:0; padding:12px 14px; background:#0d1412; border:1px solid #223022; border-left:2px solid var(--hstack-accent, #ffc44a); border-radius:4px; overflow-x:auto;
-  color:#efe7ce; font:500 12px/1.65 var(--font-accent); white-space:pre-wrap; overflow-wrap:anywhere; }
-.evidence p { margin:12px 0 0; color:#b8c4b4; font-size:14px; line-height:1.5; }
-.case figcaption { margin-top:20px; padding-top:14px; border-top:1px solid #243324; color:#98a895; font-size:13px; line-height:1.5; }
-.case figcaption a { color:#ffc44a; text-decoration:underline; text-underline-offset:3px; display:inline-block; min-height:24px; }
-.onward { display:flex; align-items:center; gap:10px; min-height:58px; border-top:1px solid var(--line);
-  font-size:14px; font-weight:700; color:var(--snow); }
-.onward span { color:var(--ice); }
-
-.feature .stations button:focus-visible, .feature .case a:focus-visible { outline:2px solid var(--ice); outline-offset:2px; }
-@media (max-width:1100px) {
-  .walk { grid-template-columns:minmax(0,1fr); }
+.guide code { font:inherit; }
+.actions { display:flex; align-items:center; flex-wrap:wrap; gap:4px 20px; }
+.feature .actions a { color:#141811; }
+.feature .actions a:hover { color:#30592c; }
+.actions button { display:flex; align-items:center; min-height:44px; padding:8px 16px; background:#182419; color:white; border-radius:3px; font-size:14px; font-weight:650; }
+.feature .actions button:hover { background:#30592c; color:white; }
+.feature .guide :is(a,button):focus-visible { outline-color:#30592c; }
+@media (max-width:950px) {
+  .dock { width:38px; right:1%; }
 }
-@media (max-width:767px) {
-  .grid { grid-template-columns:minmax(0,1fr); padding:30px 0 26px; gap:28px; }
-  .copy { position:relative; }
-  .feature .copy h2 { font-size:clamp(52px,15.6vw,108px); padding-right:56px; }
-  .feature .copy p { max-width:42ch; }
-  /* On phones the logo rides beside the heading instead of a too-narrow gutter. */
-  .dock { position:absolute; top:4px; right:0; margin:0; width:44px; }
-  .case { padding:16px 14px; }
-  .feature .rail span:last-child { text-align:right; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stations button { transition:none; }
+@media (max-width:700px) {
+  .cover { display:flex; flex-direction:column; align-items:stretch; }
+  .copy { padding:26px 20px 0; }
+  .feature .copy h2 { font-size:16.8vw; }
+  .art { position:static; width:100%; height:clamp(146px,45vw,240px); mask-image:linear-gradient(to bottom,transparent,black 10%); }
+  .dock { right:5%; bottom:5%; }
+  .guide { grid-template-columns:1fr; gap:28px; padding:24px 20px; }
+  .guide > div + div { border-top:1px solid #b6baae; padding-top:24px; }
+  .actions { gap:4px 12px; }
+  .feature .actions a { font-size:13px; }
+  .actions button { padding-inline:11px; }
 }

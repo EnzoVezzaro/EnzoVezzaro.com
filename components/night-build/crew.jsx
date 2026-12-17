@@ -1,18 +1,19 @@
+import LinkArrow from '../blocks/link-arrow'
 import { useEffect, useRef } from 'react'
 import s from '../../styles/Portfolio2027.module.css'
 
-// The first three edits aim at the real home route; later ones follow its replacement.
+// The first two edits aim at the real home route; later ones follow its replacement.
 export const crew = [
-  ['FRAME', 'Setting the stage', '#Navbar > ul', '#9af6e1', 8, 14],
-  ['TYPE', 'Rewriting the opening line', 'main h2', '#ffd289', 26, 24],
-  ['SCALE', 'Resizing the headline', 'main h1', '#c5abff', 12, 46],
-  ['EDIT', 'Introducing the work', '#intro', '#fca9bd', 29, 69],
-  ['LINK', 'Connecting the archive', '#links', '#90cfff', 4, 76],
-  ['FORM', 'Placing my portrait', '#brand-home', '#b3fb87', 70, 37],
-  ['DEPTH', 'Folding the Garage ribbon', '#plate', '#83efff', 81, 56],
-  ['CURATE', 'Indexing five projects', '#index-link', '#ffb392', 55, 16],
-  ['RELAY', 'Opening contact', '#navigation', '#ff9ae1', 80, 8],
-  ['VERIFY', 'Finishing the build', '#edition-tools', '#ecf8a1', 66, 76],
+  ['#Navbar > ul', '#9af6e1'],
+  ['main h2', '#ffd289'],
+  ['#brand-home', '#c5abff'],
+  ['#intro', '#fca9bd'],
+  ['#links', '#90cfff'],
+  ['#brand-home', '#b3fb87'],
+  ['#plate', '#83efff'],
+  ['#index-link', '#ffb392'],
+  ['#navigation', '#ff9ae1'],
+  ['#edition-tools', '#ecf8a1'],
 ]
 
 function Pointer() {
@@ -22,18 +23,19 @@ function Pointer() {
 }
 
 export function Launcher({ buttonRef, start }) {
-  return <button className={s.launch} ref={buttonRef} onClick={start} aria-label="Run the 2027 rebuild">
+  return <button className={s.launch} ref={buttonRef} onClick={start} aria-label="View 2027 edition">
     <span aria-hidden="true"><Pointer /><Pointer /><Pointer /></span>
-    <strong>Run <em>the </em>2027<em> rebuild</em></strong> <b aria-hidden="true">↗</b>
+    <strong>View 2027 edition</strong> <b aria-hidden="true"><LinkArrow /></b>
   </button>
 }
 
 export function Cursors({ step, skip, finish, cancel }) {
   const layer = useRef(null)
-  const [, action, selector, color] = crew[step]
+  const [selector, color] = crew[step]
 
   useEffect(() => {
     const node = layer.current
+    if (step >= 2) return
     const target = document.querySelector(selector)
     if (!target) { node.style.setProperty('--box', '0'); return }
     function measure() {
@@ -59,14 +61,13 @@ export function Cursors({ step, skip, finish, cancel }) {
   }, [selector, step])
 
   // The persistent agent cursors (card-cursors) perform the edits; this layer
-  // only frames the element being changed and locks the page while it runs.
+  // only frames the classic layout until the new hero takes over.
   return <>
     <div ref={layer} className={s.layer} style={{ '--active': color }} aria-hidden="true">
-      <div className={s.selection} />
+      {step < 2 && <div className={s.selection} />}
     </div>
     <div className={s.dock}>
-      <div><small>{String(step + 1).padStart(2, '0')} / 10 · SIMULATION</small>
-        <strong>{action}</strong><i style={{ '--build-progress': (step + 1) / 10 }} /></div>
+      <div aria-hidden="true"><i style={{ '--build-progress': (step + 1) / 10 }} /></div>
       <button ref={skip} onClick={finish}>Skip animation</button>
       <button aria-label="Cancel" title="Cancel" onClick={cancel}>×</button>
     </div>

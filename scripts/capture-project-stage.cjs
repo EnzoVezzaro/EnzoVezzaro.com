@@ -160,8 +160,12 @@ async function run(browser,id,url) {
       'body{overscroll-behavior:none}*{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}' +
       (id==='garage'?'[data-sc-pin]{min-height:0!important}.sc-stage{position:relative!important;top:auto!important}[data-sc-in],[data-sc-cue],[data-sc-reveal],[data-sc-stagger]>*{opacity:1!important;visibility:visible!important;clip-path:none!important;transform:none!important}.w26-setups{height:auto!important;min-height:0!important}.w26-setups__stage{position:static!important;height:auto!important;overflow:visible!important;grid-template-rows:auto!important}.w26-setup{height:auto!important;min-height:370px}.w26-setup__media{min-height:230px}.w26-steps__spot,.w26-companion,.w26-card-cursors,.w26-badge{display:none!important}.w26-bar{position:static!important}.w26-closing__body{min-height:0!important}':'')
     const html='<!doctype html><html lang="'+escape(data.lang||'en')+'" '+data.attrs.map(([k,v])=>k+'="'+escape(v)+'"').join(' ')+'><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><title>'+escape(data.title)+'</title>'+collected.join('\n')+'<style>'+fixing+'</style></head>'+body+'</html>'
-    await fs.writeFile(path.join(dir,id+'.html'),html)
-    console.log(JSON.stringify({id,title:data.title,heading:data.heading,originalHeight:full,bytes:html.length,source:data.url}))
+    let preview = html
+    if (id==='body4ai') preview = await require('./optimize-body-preview.cjs')(html)
+    if (id==='quisqueya') preview = require('./compact-repo-preview.cjs')(html)
+    preview = require('./preview-images.cjs')(id, preview)
+    await fs.writeFile(path.join(dir,id+'.html'),preview)
+    console.log(JSON.stringify({id,title:data.title,heading:data.heading,originalHeight:full,bytes:preview.length,source:data.url}))
   } finally {await page.close()}
 }
 ;(async()=>{

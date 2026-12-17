@@ -9,7 +9,6 @@ import Icon from '../../utils/icon.util'
 import css from '../../../styles/sections/articles/recent.module.scss'
 
 export default function Recent({ mediumArticles }) {
-  console.log('mediumArticles: ', mediumArticles);
 
   // Ensure mediumArticles is structured properly before accessing properties
   const feed = mediumArticles?.feed;
@@ -32,7 +31,7 @@ export default function Recent({ mediumArticles }) {
                   <article key={index} className={css.project}>
                     <span className={css.header}>
                       <a href={link} rel="noreferrer" target="_blank">
-                        {title} <Icon icon={['fad', 'arrow-up-right-from-square']} />
+                        {title} <Icon icon={['fas', 'arrow-up-right-from-square']} />
                       </a>
                     </span>
                     <span className={css.descriptionContainer}></span>

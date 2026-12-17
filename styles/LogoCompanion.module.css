@@ -1,6 +1,6 @@
 .plate {
   --ev-base:460px;
-  --ev-face:url('/img/night-build/enzo-companion.png');
+  --ev-face:url('/img/night-build/enzo-companion.webp');
   position:relative; grid-column:2; grid-row:1;
   justify-self:end; align-self:center; --box:min(28vw, max(248px, 42svh), 430px); width:var(--box);
   margin:0 3% 0 0; top:calc(var(--box) * -.47); aspect-ratio:1; pointer-events:none;
@@ -16,16 +16,19 @@
   perspective: 1100px;
   transform: translate(-50%, -50%);
 }
-/* With motion the mark is born on the header socket: nothing shows in the plate before that first frame. */
+/* The reserved plate supplies a stationary edge above the second line. */
+.plate[data-logo-mode="launch"]::after {
+  content:""; position:absolute; inset:90% 4% auto; height:1px;
+  background:linear-gradient(90deg,transparent,var(--line) 20% 80%,transparent);
+}
 @media (prefers-reduced-motion: no-preference) {
-  .plate:not([data-logo-ready]) .tracker { visibility:hidden; }
+  .plate:not([data-logo-ready],[data-static]) .tracker { visibility:hidden; }
 }
 .plate[data-logo-ready] .tracker {
   --ev-diameter: var(--ev-base);
   position: fixed;
   top: 0;
   left: 0;
-  transform: translate3d(calc(var(--ev-x, 0px) - var(--ev-diameter) / 2), calc(var(--ev-y, 0px) - var(--ev-diameter) / 2), 0) scale(var(--ev-scale, 1));
   will-change: transform;
 }
 /* Warm bounce under the medallion: on a near-black page a cast shadow would be
@@ -44,7 +47,6 @@
   transform-style: preserve-3d;
 }
 .plate[data-logo-ready] .coin {
-  transform: rotateY(var(--ev-ry, -16deg)) rotateX(var(--ev-rx, 9deg)) rotateZ(var(--ev-rz, -3deg));
   will-change: transform;
 }
 /* The struck bevel: a warm metal lip between the artwork face and the machined edge. */

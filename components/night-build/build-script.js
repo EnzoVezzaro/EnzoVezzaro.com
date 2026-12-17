@@ -1,10 +1,5 @@
-// Scroll-driven build script for the original project pages.
-//
-// Everything here is a pure function of one number (the visitor's scroll
-// position), so the page and the cursors always agree, and scrolling back up
-// undoes each edit in the reverse order. No timers, no opacity: an edit either
-// moves a real block (transform), draws its outline (clip-path shape), or types
-// its own text (stepped clip-path at measured glyph edges).
+// The project clock provides normalized progress for the element edits and
+// the cursor poses. Both use the same glyph edges and measured boxes.
 
 export const ROLES = ['frame', 'title', 'image', 'link']
 export const WORKERS = ['FRAME', 'TYPE', 'MEDIA', 'LINK']

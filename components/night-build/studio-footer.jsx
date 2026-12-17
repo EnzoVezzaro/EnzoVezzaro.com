@@ -164,9 +164,8 @@ export default function StudioFooter() {
       </div>
       <div className={s.rail}>
         <nav aria-label="Contact links">
-          <a href="https://github.com/EnzoVezzaro">GitHub <span aria-hidden="true">↗</span></a>
-          <a href="https://www.linkedin.com/in/enzo-vezzaro/">LinkedIn <span aria-hidden="true">↗</span></a>
-          <a href="/llms.txt">Agent notes <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/EnzoVezzaro" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+          <a href="https://www.linkedin.com/in/enzo-vezzaro/" target="_blank" rel="noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
         </nav>
         <button className={s.pause} type="button" onClick={() => setPaused(value => !value)}>
           <span aria-hidden="true">{paused ? '▷' : 'Ⅱ'}</span> {paused ? 'Resume cursor animation' : 'Pause cursor animation'}

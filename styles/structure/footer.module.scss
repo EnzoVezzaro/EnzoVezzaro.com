@@ -85,6 +85,12 @@
 
 	.github {
 
+		p svg {
+			width: 1em;
+			height: 1em;
+			vertical-align: -0.125em;
+		}
+
 		* {
 			font-size: 1rem;
 			font-family: var(--font-accent);

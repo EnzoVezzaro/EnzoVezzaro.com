@@ -114,7 +114,7 @@ function FullPage({project, close, dialogRef}) {
     {project && <>
       <header>
         <div><small>ORIGINAL {project.repo ? 'REPOSITORY' : 'LANDING PAGE'} / CAPTURE</small><h3 id="project-preview-title">{project.name} {project.end}</h3></div>
-        <a href={project.repo ?? project.live}>Open original ↗</a>
+        <a href={project.repo ?? project.live} target="_blank" rel="noreferrer">Open original ↗</a>
         <form method="dialog"><button aria-label="Close project preview">Close <span aria-hidden="true">×</span></button></form>
       </header>
       <div className={s.dialogBody} tabIndex="0" aria-label="Scroll the full page capture">
@@ -160,7 +160,7 @@ export default function StudioWork() {
             </div>
             <div className={s.projectActions} data-studio-part="link">
               <p>{item.body}</p>
-              <a className={s.projectLive} href={item.live}>{item.id === 'quisqueya' ? 'Play the game' : 'Visit project'} <span aria-hidden="true">↗</span></a>
+              <a className={s.projectLive} href={item.live} target="_blank" rel="noreferrer">{item.id === 'quisqueya' ? 'Play the game' : 'Visit project'} <span aria-hidden="true">↗</span></a>
               <button onClick={() => setSelected(item)} aria-label={'Preview full page for ' + item.name}>{item.repo ? 'Full repository' : 'Full landing page'} <span aria-hidden="true">↗</span></button>
             </div>
           </div>

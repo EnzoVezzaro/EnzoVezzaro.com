@@ -26,7 +26,7 @@ export default function Footer() {
 						content.experience.map( ({ person, link, note }, index) => {
 							return (
 								<li key={index}>
-									<a href={link} rel="noreferrer" target="_blank">{person} <Icon icon={[ 'fad', 'arrow-up-right-from-square' ]} /></a>
+									<a href={link} rel="noreferrer" target="_blank">{person} <Icon icon={[ 'fas', 'arrow-up-right-from-square' ]} /></a>
 									<p>{note}</p>
 								</li>
 							)
@@ -39,7 +39,7 @@ export default function Footer() {
 						content.certificates.map( ({ person, link, note }, index) => {
 							return (
 								<li key={index}>
-									<a href={link} rel="noreferrer" target="_blank">{person} <Icon icon={[ 'fad', 'arrow-up-right-from-square' ]} /></a>
+									<a href={link} rel="noreferrer" target="_blank">{person} <Icon icon={[ 'fas', 'arrow-up-right-from-square' ]} /></a>
 									<p>{note}</p>
 								</li>
 							)
@@ -64,10 +64,10 @@ export default function Footer() {
 						<h5>{settings.portfolio.forkthis}</h5>
 						<ul>
 							<li>
-								<p><Icon icon={[ 'fad', 'code-branch' ]} /> PRs: { gitHubInfo.forks }</p>
+								<p><Icon icon={[ 'fas', 'code-branch' ]} /> PRs: { gitHubInfo.forks }</p>
 							</li>
 							<li>
-								<p><Icon icon={[ 'fad', 'star' ]} /> Commits: { gitHubInfo.stars }</p>
+								<p><Icon icon={[ 'fas', 'star' ]} /> Commits: { gitHubInfo.stars }</p>
 							</li>
 						</ul>
 					</a>

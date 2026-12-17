@@ -1,28 +1,91 @@
-/* AI Garage NYC CardCursors overlay: label-free arrows inside the visible
-   original-project preview; they fade over the dark gap between chapters. */
 .cursors {
   position: fixed;
   inset: 0;
-  z-index: 21;
+  z-index: 23;
   overflow: hidden;
   pointer-events: none;
 }
-.cursor {
+.cursor, .selection, .rule {
   position: absolute;
   top: 0;
   left: 0;
+}
+.cursor {
   display: block;
   width: 22px;
   height: 22px;
   will-change: transform;
-  opacity: 0;
 }
 .cursor svg {
   display: block;
-  width: 22px;
-  height: 22px;
+  width: 100%;
+  height: 100%;
   fill: var(--cursor-color);
   stroke: #0b0b0d;
   stroke-width: 1.2;
+  stroke-linejoin: round;
   filter: drop-shadow(0 2px 3px rgb(0 0 0 / 28%));
+  transform-origin: 4px 2px;
+  transition: transform .14s;
+}
+.cursor:is([data-cursor-task="build"],[data-cursor-task="preview"]) svg {
+  transform: scale(.9) rotate(-8deg);
+}
+.cursors [hidden] { display: none; }
+.selection {
+  border: 1px solid var(--cursor-color);
+  box-shadow: 0 0 0 1px rgb(8 10 18 / 20%);
+  opacity: .8;
+}
+.selection::before, .selection::after {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: var(--cursor-color);
+  border: 1px solid #080a12;
+}
+.selection::before { top: -3px; left: -3px; }
+.selection::after { bottom: -3px; right: -3px; }
+.rule { background: var(--cursor-color); }
+@media (max-width: 600px) {
+  .cursor { width: 19px; height: 19px; }
+}
+
+/* Only the cursor tip inside Cannabis reform lights up. */
+.smoke { display: none; }
+.cursor[data-smoking] .smoke {
+  display: block;
+  position: absolute;
+  top: 2px;
+  left: 4px;
+}
+.smoke i {
+  position: absolute;
+  inset: -14px auto auto -11px;
+  width: 22px;
+  height: 28px;
+  background: radial-gradient(ellipse closest-side, #586364a8, #84918e66 46%, transparent);
+  animation: wisp 1.65s linear infinite;
+}
+.smoke i:nth-child(2) { animation-delay: -.33s; }
+.smoke i:nth-child(3) { animation-delay: -.66s; }
+.smoke i:nth-child(4) { animation-delay: -.99s; }
+.smoke i:nth-child(5) { animation-delay: -1.32s; }
+.cursors > div:nth-child(2) .smoke { transform: scaleX(-1); }
+.cursor[data-smoking] svg { animation: sway 2.14s ease-in-out infinite; }
+.cursors > div:nth-child(2) .cursor[data-smoking] svg { animation-duration: 2.43s; animation-delay: -.8s; }
+.cursors > div:nth-child(3) .cursor[data-smoking] svg { animation-duration: 2.73s; animation-delay: -1.7s; }
+@keyframes sway {
+  0%, 100% { transform: rotate(-13deg); }
+  38% { transform: rotate(16deg); }
+  55% { transform: rotate(9deg); }
+  68% { transform: rotate(13deg); }
+}
+@keyframes wisp {
+  0% { transform: translate(0, 0) scale(.2); opacity: 0; }
+  14% { transform: translate(2px, -6px) scale(.4); opacity: .82; }
+  38% { transform: translate(-3px, -17px) scale(.68); opacity: .62; }
+  65% { transform: translate(5px, -31px) scale(1.05); opacity: .38; }
+  100% { transform: translate(-5px, -51px) scale(1.55); opacity: 0; }
 }

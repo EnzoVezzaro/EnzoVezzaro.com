@@ -49,7 +49,7 @@ export default function Teaching() {
         </span></h2>
         <p>I taught students ages <span>10–16</span> using the Socratic method, encouraging them to think critically, experiment with code, and work through problems on their own rather than simply giving them the answers.</p>
         <h3>AI Maker Lab</h3>
-        <p>In my weeklong lab, students ages <span>11–15</span> trained models on images, sounds and text. When we used AI to make art and music, we had to decide who deserved credit for the work.</p>
+        <p>In the lab, students trained AI models using images, sounds, and text. They experimented with AI-generated art and music while exploring questions about creativity, authorship, and the ethical use of artificial intelligence.</p>
       </div>
       <ClassroomPhoto />
       <a className={s.game} href="/games/guess-the-artist/guess-the-artist.html" target="_blank" rel="noreferrer">

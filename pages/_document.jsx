@@ -29,12 +29,11 @@ export default function Document() {
 					function reveal() {
 						if (observer) observer.disconnect()
 						clearTimeout(timeout)
-						window.removeEventListener('load', reveal)
 						root.removeAttribute('data-restoring-edition')
 					}
 					root.setAttribute('data-restoring-edition', '')
-					var timeout = setTimeout(reveal, 1200)
-					window.addEventListener('load', reveal)
+					// Load can fire before React restores the edition. Only time out if hydration stalls.
+					var timeout = setTimeout(reveal, 3000)
 					if (window.MutationObserver) {
 						observer = new MutationObserver(function () {
 							if (document.querySelector('[data-edition-root]')) {

@@ -47,7 +47,7 @@ export default function Teaching() {
             <path d="M1 20Q180-5 539 7L548 12Q220 5 5 25Z M107 21Q260 6 481 15Q260 11 122 24Z"/>
           </svg>
         </span></h2>
-        <p>I used the Socratic method with my students, ages <span>10–16</span>. Before they ran a Scratch or Python program, I’d ask them to predict the result. If it surprised them, I’d ask which line they wanted to check first and why.</p>
+        <p>I taught students ages <span>10–16</span> using the Socratic method, encouraging them to think critically, experiment with code, and work through problems on their own rather than simply giving them the answers.</p>
         <h3>AI Maker Lab</h3>
         <p>In my weeklong lab, students ages <span>11–15</span> trained models on images, sounds and text. When we used AI to make art and music, we had to decide who deserved credit for the work.</p>
       </div>

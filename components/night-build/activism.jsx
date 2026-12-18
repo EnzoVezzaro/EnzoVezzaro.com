@@ -1,4 +1,5 @@
 import LinkArrow from '../blocks/link-arrow'
+import LagunaNote from './source-books'
 import { PaperHistory, Certificates } from './research-library'
 import s from '../../styles/Activism.module.css'
 
@@ -12,23 +13,22 @@ const resources = [
 export default function Activism() {
   return <section id="activism" tabIndex={-1} aria-labelledby="activism-title" className={s.section}>
     <div className={s.layout}>
-      <header>
-        <small>Activism / Dominican Republic</small>
-        <h2 id="activism-title">Cannabis reform.</h2>
-        {/* Photo by 2H Media, https://unsplash.com/photos/iIlFKLaQcb8 */}
-        {/* eslint-disable-next-line @next/next/no-img-element -- Local decorative WebP. */}
-        <img className={s.leaf} src="/img/activism/cannabis-leaf.webp"
-          width="900" height="506" loading="lazy" decoding="async" alt="" />
-        <div className={s.dock} data-logo-dock="" aria-hidden="true" />
-      </header>
-      <div className={s.story}>
-        <p>I don’t think anyone should go to prison for using cannabis.</p>
-        <p>In 2024, I spoke at a public hearing at the Dominican Chamber of Deputies in support of regulating cannabis and industrial hemp.</p>
-        <p>Through <span lang="es">Legal es Mejor</span>, I’m working to reform Law 50-88 and change how the Dominican Republic approaches personal drug use: as a matter of public health rather than criminal punishment.</p>
+      <div className={s.campaign}>
+        <header>
+          <small>Activism / Dominican Republic</small>
+          <h2 id="activism-title">Cannabis reform.</h2>
+          <div className={s.dock} data-logo-dock="" aria-hidden="true" />
+        </header>
+        <div className={s.story}>
+          <p>I don’t think anyone should go to prison for using cannabis.</p>
+          <p>In 2024, I spoke at a public hearing at the Dominican Chamber of Deputies in support of regulating cannabis and industrial hemp.</p>
+          <p>Through <span lang="es">Legal es Mejor</span>, I’m working to reform Law 50-88 and change how the Dominican Republic approaches personal drug use: as a matter of public health rather than criminal punishment.</p>
+        </div>
+        <nav aria-label="Cannabis reform in the Dominican Republic">
+          {resources.map(([label,url])=><a key={url} href={url} target="_blank" rel="noreferrer">{label}<LinkArrow /></a>)}
+        </nav>
       </div>
-      <nav aria-label="Cannabis reform in the Dominican Republic">
-        {resources.map(([label,url])=><a key={url} href={url} target="_blank" rel="noreferrer">{label}<LinkArrow /></a>)}
-      </nav>
+      <LagunaNote />
       <PaperHistory />
       <Certificates />
     </div>

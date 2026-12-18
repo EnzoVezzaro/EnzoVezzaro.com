@@ -35,10 +35,10 @@ function Index() {
       <div className={s.notesSide}><small>Why I build</small><span className={s.notesDock} data-logo-dock="" aria-hidden="true" /></div>
       <div>
         <h2>Writing code was never the whole job<span>.</span></h2>
-        <p>I got into programming by helping my wife with her homework. That was more than ten years ago. Today, I build everything from games to AI agents, and I still find myself drawn to the same thing that got me started: figuring out how things work and what I can make with them.</p>
-        <p>AI has changed how I write software. I spend less time writing every line myself and more time working through problems, testing ideas, and reviewing decisions. Understanding what people need, protecting their data, and taking responsibility for what ships are still part of my job.</p>
-        <p>Before AI, the hard part was often just getting started. I lost whole afternoons to broken npm dependencies, outdated docs, and forum threads that never quite answered my question. Open-source tools and people sharing what they knew made that work possible for me.</p>
-        <p>AI is removing another kind of friction now, but access to it is uneven. I want developers back home in the Dominican Republic to have the same chance to learn and build with these tools, whether or not they can afford another subscription. That’s why I share what I make: to give more people room to try, learn, and decide what they want to build.</p>
+        <p>I got into programming by helping my wife with her homework. Today I write software for a living, and I work with AI agents that can do some of the coding for me.</p>
+        <p>When an agent hands me a working prototype, I still have questions. Does it solve the problem? Does it need all that personal data? What happens when someone uses it in a way I didn’t expect?</p>
+        <p>I remember losing whole afternoons to broken npm dependencies. I learned a lot from people who took the time to post their code and explain how they fixed it.</p>
+        <p>That’s why I share my tools and the instructions I use with them. I want developers back home in the Dominican Republic to be able to try the same workflow without paying for another subscription.</p>
         <nav className={s.storyLinks} aria-label="More about Enzo’s work">
           <a href="https://github.com/EnzoVezzaro/EnzoVezzaro/blob/main/MANIFIESTO.md" target="_blank" rel="noreferrer">Read my manifesto (in Spanish)<LinkArrow /></a>
           <a href="https://github.com/EnzoVezzaro" target="_blank" rel="noreferrer">GitHub<LinkArrow /></a>

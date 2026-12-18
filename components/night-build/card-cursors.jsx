@@ -10,6 +10,44 @@ import s from '../../styles/CardCursors.module.css'
 
 const ARROW = 'M4 2 L4 20 L9 15 L12.5 23 L15.5 21.5 L12 14 L19 14 Z'
 const COLORS = ['#3ddc84', '#5b8cff', '#f5c542']
+
+// Paint a continuous plume from the tip up. Each row samples an earlier
+// phase of the same flow, so the curls travel upward without a loop seam.
+function smokePlume(canvas, seed) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return () => {}
+  const { width, height } = canvas
+  const image = ctx.createImageData(width, height)
+  const pixels = image.data
+  let lean = 0
+  for (let i = 0; i < pixels.length; i += 4) {
+    pixels[i] = 69
+    pixels[i + 1] = 79
+    pixels[i + 2] = 80
+  }
+
+  return (now, dt, vx) => {
+    lean += (Math.tanh(vx / 160) * 16 - lean) * (1 - Math.exp(-dt * 5))
+    const time = now * .001 + seed * 2.7
+    for (let y = 0; y < height; y++) {
+      const h = 1 - y / height
+      const phase = time - h * 1.65
+      const curl = Math.sin(phase * 4.3) + .36 * Math.sin(phase * 7.2 + seed)
+      const center = width / 2 + h * (12 * curl - lean)
+      const split = h * 20 * Math.sin(phase * 3.2 + 1.1)
+      const spread = 2.5 + h * (13 + 4 * Math.cos(phase * 5))
+      const opacity = 116 * (1 - h) ** 1.45
+      let offset = y * width * 4 + 3
+      for (let x = 0; x < width; x++, offset += 4) {
+        const d = (x - center) / spread
+        const edge = (x - center - split) / (spread * .78)
+        pixels[offset] = opacity * (.68 / (1 + d * d) ** 2 + .32 / (1 + edge * edge) ** 2)
+      }
+    }
+    ctx.putImageData(image, 0, 0)
+  }
+}
+
 const spring = (pos, vel, target, omega, dt) => {
   const exp = Math.exp(-omega * dt)
   const dx = pos - target
@@ -134,7 +172,7 @@ function CursorStage({ intro }) {
     }
     function point(event) {
       if (introRef.current) return
-      const control = event.target.closest?.('a,button,summary')
+      const control = event.target.closest?.('a,button:not([data-unframed]),summary')
       if (event.type === 'focusin' && !control) return
       pointer = { control, keyboard: event.type === 'focusin', x: event.clientX, y: event.clientY, until: performance.now() + 1150 }
     }
@@ -299,6 +337,10 @@ function CursorStage({ intro }) {
           w.smoking = smoking
           w.el.toggleAttribute('data-smoking', smoking)
         }
+        if (smoking) {
+          w.plume ??= smokePlume(w.el.querySelector('canvas'), i)
+          w.plume(now, dt, w.vx)
+        }
         if (job.task !== w.el.dataset.cursorTask) w.el.dataset.cursorTask = job.task
         w.el.style.transform = 'translate3d(' + w.x.toFixed(2) + 'px, ' + w.y.toFixed(2) + 'px, 0)'
         if (mona && !working(i) && job.task !== 'recoil') {
@@ -337,7 +379,7 @@ function CursorStage({ intro }) {
       <div key={color} style={{ '--cursor-color': color }}>
         <i hidden />
         <span className={s.cursor} data-card-cursor="">
-          <span className={s.smoke}><i /><i /><i /><i /><i /></span>
+          <canvas className={s.smoke} width="96" height="128" />
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ARROW} /></svg>
         </span>
       </div>)}

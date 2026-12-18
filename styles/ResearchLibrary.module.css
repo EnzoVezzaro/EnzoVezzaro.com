@@ -18,6 +18,7 @@
 }
 .intro h3 span { color:#a23e0b; display:block; }
 .history .intro p { text-wrap:pretty; max-width:39ch; font-size:clamp(18px,1.65vw,26px); line-height:1.4; letter-spacing:-.02em; }
+.history .intro .citation { margin-top:14px; max-width:52ch; font-size:clamp(15px,1.12vw,18px); color:var(--mist); letter-spacing:normal; }
 .timeline { align-self:center; padding:clamp(24px,2.7vw,46px) 0 20px; }
 .years { display:flex; justify-content:space-between; position:relative; }
 .years::before { content:''; position:absolute; height:1px; background:#b6b4a9; left:0; right:0; bottom:6px; }
@@ -107,12 +108,14 @@
   max-width:none; max-height:none; padding:0; border:none; color:#fff; background:#142721;
 }
 .reader::backdrop { background:#080c0bea; }
+.reader[open] { display:flex; flex-direction:column; }
+.caption { padding:0 14px 12px; color:#e8dfcc; font:italic 16px/1.3 Georgia,serif; text-align:center; }
 .toolbar { display:flex; gap:4px; align-items:center; padding:6px; }
 .toolbar span { min-width:52px; text-align:center; font-size:14px; }
 .toolbar button { color:inherit; background:none; padding:0 8px; font:600 15px var(--display); min-width:44px; min-height:44px; cursor:pointer; }
 .toolbar button:nth-last-child(2) { margin-left:auto; }
 .toolbar button:disabled { opacity:.4; cursor:default; }
-.viewport { height:calc(100% - 56px); overflow:auto; overscroll-behavior:contain; }
+.viewport { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; }
 .viewport img { display:block; margin:auto; height:100%; width:100%; object-fit:contain; }
 .viewport[data-zoom="true"] img { min-width:100%; width:auto; height:auto; max-width:none; }
 @media(max-width:767px) {

@@ -1,0 +1,35 @@
+.note { align-self:center; margin:0; min-width:0; }
+.illustrations {
+  display:flex; align-items:center; justify-content:center; gap:6%;
+  padding:3% 0 6%; margin-bottom:clamp(22px,2vw,34px); border-bottom:1px solid #b6b4a9;
+}
+.scan {
+  position:relative; width:min(34%,212px); background:none; border:none;
+  padding:0; transform:rotate(4deg); cursor:zoom-in;
+}
+.scan img {
+  width:100%; height:auto; display:block; border-radius:0;
+  box-shadow:0 2px 3px #392d1726,0 10px 24px #392d1726;
+}
+.scan span {
+  position:absolute; right:-10px; bottom:-6px; display:grid; place-items:center;
+  width:36px; height:36px; border-radius:50%; background:#153a2f; color:#fff;
+  font:500 22px/1 var(--display); transform:rotate(-4deg);
+}
+.scan:is(:hover,:focus-visible) span { background:var(--ice); }
+.note figcaption small { display:block; margin-bottom:10px; }
+.note figcaption h3 {
+  margin:0 0 14px; font:500 clamp(32px,3.55vw,56px)/1.04 Georgia,serif;
+  letter-spacing:-.045em; color:#153a2f; text-wrap:balance;
+}
+.note cite {
+  display:block; margin-top:16px; color:var(--mist);
+  font:italic clamp(15px,1.18vw,19px)/1.4 Georgia,serif;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .scan { transition:transform .22s ease-out; }
+  .scan:is(:hover,:focus-visible) { transform:rotate(1deg) scale(1.035); }
+}
+@media(max-width:767px) {
+  .illustrations { max-width:460px; margin-inline:auto; }
+}

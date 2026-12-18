@@ -362,7 +362,9 @@ async function check(browser,name,width,height,reducedMotion,touch=false){
       assert(await scene.evaluate(n=>{
         const doc=n.querySelector('iframe').contentDocument
         return !doc.querySelector('[data-ev-active]') &&
-          [...doc.querySelectorAll('[data-ev-part],[data-ev-work]')].every(el=>Number(el.style.getPropertyValue('--ev-step'))===1)
+          [...doc.querySelectorAll('[data-ev-part],[data-ev-work]')].every(el=>
+            Number(el.style.getPropertyValue('--ev-step'))===1 &&
+            !el.style.clipPath && !el.style.translate && !el.style.scale && !el.style.rotate)
       }),slug+' must finish every edit without scrolling')
       await assertVisibleCardCursors()
       await p.waitForFunction(id=>document.querySelector('#plate').dataset.logoSection===id,slug)
@@ -430,8 +432,22 @@ async function check(browser,name,width,height,reducedMotion,touch=false){
   if(expectCursors){
     await p.waitForFunction(()=>document.querySelector('#plate').dataset.logoSection==='activism')
     await p.waitForFunction(()=>document.querySelectorAll('[data-card-cursor][data-smoking]').length===3)
-    assert(await cursorMarks.evaluateAll(nodes=>nodes.every(n=>n.querySelector('svg').getAnimations().length &&
-      n.querySelector('span').getAnimations({subtree:true}).length>0)),'every cursor sways and emits smoke during cannabis reform')
+    assert(await cursorMarks.evaluateAll(async nodes=>{
+      const plumes=nodes.map(n=>n.querySelector('canvas'))
+      const sample=c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data
+      const before=plumes.map(sample)
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+      return plumes.every((c,i)=>{
+        const pixels=sample(c)
+        if(!nodes[i].querySelector('svg').getAnimations().length || !c.offsetWidth) return false
+        // Every row from the tip to the diffuse upper quarter must carry smoke.
+        for(let y=c.height-1;y>=c.height/4;y--){
+          const row=pixels.subarray(y*c.width*4,(y+1)*c.width*4)
+          if(!row.some((v,k)=>k%4===3 && v>5))return false
+        }
+        return pixels.some((v,k)=>v!==before[i][k])
+      })
+    }),'each swaying cursor emits a continuous moving plume in Cannabis reform')
     await assertCoinClear(p,name+' activism')
   }
   assert.equal(await activism.getByRole('link').count(),6)
@@ -515,7 +531,15 @@ async function check(browser,name,width,height,reducedMotion,touch=false){
           if(!n.hasAttribute('data-stage-ready'))continue
           const doc=n.querySelector('iframe').contentDocument
           const value=Number(n.querySelector('[data-project-rail] i').style.getPropertyValue('--scene-progress'))
-          if(value>0 && value<1 && doc.querySelector('[data-ev-active]'))intermediate=true
+          if(value>0 && value<1){
+            for(const el of doc.querySelectorAll('[data-ev-part][data-ev-active]')){
+              const step=Number(el.style.getPropertyValue('--ev-step'))
+              if(step<=0 || step>=1)continue
+              const style=doc.defaultView.getComputedStyle(el)
+              if(style.opacity!=='1' || el.style.opacity)throw Error(n.id+' faded '+el.dataset.evPart)
+              if(el.style.clipPath || el.style.translate || el.style.scale)intermediate=true
+            }
+          }
           if(document.querySelector('[data-cursor-task="preview"]'))working=true
           if(n.id==='project-kitty'){
             const [a,b]=[...doc.querySelectorAll('.hero .btn-row a')].map(el=>el.getBoundingClientRect())

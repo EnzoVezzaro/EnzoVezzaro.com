@@ -125,7 +125,7 @@ export default function OriginalProjects(){
     <header className={s.intro}>
       <h2 id="work-title">Selected<br/>work<span>.</span></h2>
       <span className={s.introDock} data-logo-dock="" aria-hidden="true" />
-      <p>A selection of projects I’ve built around the things I’m curious about: software development, games, hardware, and AI.</p>
+      <p>I build tools for making games and running AI on your own hardware. I also made a game about Dominican history.</p>
       <a href="#project-kitty">Explore projects ↓</a>
       <Link href="/projects" prefetch={false}><a>Project archive <LinkArrow /></a></Link>
     </header>

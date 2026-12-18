@@ -55,16 +55,13 @@
 .bar { display:flex; align-items:center; gap:18px; padding:7px 16px; border-bottom:var(--rule); }
 .grip { flex:1; }
 .modes { display:flex; }
-.modes button { font:600 14px var(--font-accent); min-height:44px; padding:0 18px; }
+.modes > * { display:inline-flex; align-items:center; gap:5px; color:var(--ink); font:600 14px var(--font-accent); min-height:44px; padding:0 18px; }
+.window .modes a { color:var(--ink); }
 .screen { position:relative; aspect-ratio:5/3; background:#171819; overflow:hidden; }
-.screen img, .screen pre {
+.screen img {
   position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:contain;
 }
 .screen .wordmark { width:58%; margin:auto; }
-.screen pre { padding:clamp(20px,3vw,52px) 18px; overflow:auto; overscroll-behavior:contain; color:var(--accent); }
-.screen code { display:block; font:450 clamp(13px,1.1vw,18px)/1.7 var(--font-accent); white-space:pre-wrap; }
-.screen code span { display:block; padding-left:5ch; overflow-wrap:anywhere; }
-.screen code i { display:inline-block; width:5ch; margin-left:-5ch; opacity:.8; }
 .window .file {
   min-height:54px; padding:8px 17px; border-top:var(--rule); display:flex; align-items:center;
   justify-content:space-between; gap:12px; color:var(--ink);
@@ -92,14 +89,14 @@
   border-bottom:1px solid #8191a0; box-shadow:inset 0 1px white;
 }
 .section[data-era="Web2"] .folders { padding:7px; }
-.section[data-era="Web2"] :is(.folders,.modes) button {
+.section[data-era="Web2"] :is(.folders button, .modes > *) {
   border:1px solid #909daa; box-shadow:0 1px #fff9,inset 0 1px white;
   background:linear-gradient(white,#e7ebee 49%,#dce1e7 50%,#f0f4f6);
   min-height:44px; font-family:'Lucida Grande',Arial,sans-serif; text-shadow:0 1px white;
 }
-.section[data-era="Web2"] :is(.folders,.modes) button + button { border-left:0; }
-.section[data-era="Web2"] button:first-child { border-radius:6px 0 0 6px; }
-.section[data-era="Web2"] button:last-child { border-radius:0 6px 6px 0; }
+.section[data-era="Web2"] :is(.folders button + button, .modes > a) { border-left:0; }
+.section[data-era="Web2"] :is(button:first-child, .modes > span) { border-radius:6px 0 0 6px; }
+.section[data-era="Web2"] :is(button:last-child, .modes > a) { border-radius:0 6px 6px 0; }
 .section[data-era="Web2"] .list { margin:0; padding:4px; }
 .section[data-era="Web2"] .list button {
   border:0; border-radius:4px; font-family:'Lucida Grande',Arial,sans-serif; font-weight:500;
@@ -110,16 +107,15 @@
   font-family:'Lucida Grande',Arial,sans-serif; text-shadow:0 1px white;
 }
 .section[data-era="Web2"] .browser button[aria-pressed="true"],
-.section[data-era="Web2"] .modes button[aria-pressed="true"] {
+.section[data-era="Web2"] .modes > span {
   background:linear-gradient(#4098ee,#0757b5); border-color:#1d5b9b;
   color:#fff; text-shadow:0 -1px #16548a; box-shadow:inset 0 1px #83c9ff;
 }
-.section[data-era="Web2"] .grip:first-child::before {
+.section[data-era="Web2"] .grip:first-of-type::before {
   content:''; display:block; width:13px; height:13px; border-radius:50%;
   background:radial-gradient(circle at 40% 20%,white,#fb645b 30%,#ca3a35);
   box-shadow:19px 0 #ffb829,38px 0 #36c74d;
 }
-.section[data-era="Web2"] .screen pre { background:#fff; }
 .section[data-era="Web2"] .file b { text-decoration:underline; }
 
 /* Web3: a mint wireframe, translucent planes and numbered blocks. */
@@ -132,8 +128,8 @@
 }
 .section[data-era="Web3"] h2 { font-stretch:110%; font-weight:610; }
 .section[data-era="Web3"] .folders { gap:5px; }
-.section[data-era="Web3"] :is(.folders button,.modes button) { border-radius:40px; border:var(--rule); }
-.section[data-era="Web3"] :is(.folders,.modes) button[aria-pressed="true"] { color:#09231f; background:var(--accent); }
+.section[data-era="Web3"] :is(.folders button,.modes > *) { border-radius:40px; border:var(--rule); }
+.section[data-era="Web3"] :is(.folders button[aria-pressed="true"], .modes > span) { color:#09231f; background:var(--accent); }
 .section[data-era="Web3"] .list { margin-top:16px; }
 .section[data-era="Web3"] .showAll { margin-top:10px; border:var(--rule); border-radius:30px; }
 .section[data-era="Web3"] .list button {
@@ -159,10 +155,10 @@
 .section[data-era="AI"] .desk { gap:0; grid-template-columns:.92fr 1.4fr; border:var(--rule); background:var(--panel); }
 .section[data-era="AI"] .bar, .section[data-era="AI"] .folders { padding:0; background:#101012; border-bottom:var(--rule); }
 .section[data-era="AI"] .grip { display:none; }
-.section[data-era="AI"] :is(.folders,.modes) button {
+.section[data-era="AI"] :is(.folders button, .modes > *) {
   border-right:var(--rule); font:500 15px var(--font-accent); min-height:52px;
 }
-.section[data-era="AI"] :is(.folders,.modes) button[aria-pressed="true"] { box-shadow:inset 0 2px var(--accent); background:var(--panel); }
+.section[data-era="AI"] :is(.folders button[aria-pressed="true"], .modes > span) { box-shadow:inset 0 2px var(--accent); background:var(--panel); }
 .section[data-era="AI"] .list button { font:500 clamp(15px,1.35vw,22px) var(--font-accent); border:none; }
 .section[data-era="AI"] .list button[aria-pressed="true"] { background:#ff873e19; }
 .section[data-era="AI"] .showAll { font:500 14px var(--font-accent); background:#101012; }
@@ -170,10 +166,8 @@
 .section[data-era="AI"] .note::before { content:'> '; color:var(--accent); }
 .section[data-era="AI"] .window { border:none; border-left:var(--rule); border-radius:0; }
 .section[data-era="AI"] .screen { background:#101012; }
-.section[data-era="AI"] .screen pre { color:#ffcfad; }
 
-.section .desk :is(button, a, pre):focus-visible { outline:3px solid var(--focus); outline-offset:2px; z-index:1; }
-.section .desk .screen pre:focus-visible { outline-offset:-4px; }
+.section .desk :is(button, a):focus-visible { outline:3px solid var(--focus); outline-offset:2px; z-index:1; }
 @media (hover:hover) {
   .section[data-era] .desk button[aria-pressed="false"]:hover, .section[data-era] .showAll:hover { background:var(--hover); color:var(--ink); }
   .section .window a:hover { color:var(--accent); text-decoration:underline; text-underline-offset:4px; }
@@ -212,10 +206,36 @@
   .label time { font-size:14px; }
   .folders button { font-size:16px; }
   .bar { gap:10px; padding:6px 10px; }
-  .modes button { font-size:13px; padding:0 10px; }
-  .section[data-era="Web2"] .grip:first-child::before { width:9px; height:9px; box-shadow:12px 0 #ffb829,24px 0 #36c74d; }
+  .modes > * { font-size:13px; padding:0 10px; }
+  .section[data-era="Web2"] .grip:first-of-type::before { width:9px; height:9px; box-shadow:12px 0 #ffb829,24px 0 #36c74d; }
   .window .file { min-height:62px; font-size:11px; }
-  .screen pre { padding:12px 8px; }
-  .screen code { font-size:12px; line-height:1.55; }
   .note { min-height:5.6em; }
+}
+
+/* Keep the source link above the draggable part of the title bar. */
+.section[data-era="Web2"] .bar { position:relative; }
+.section[data-era="Web2"] .window { z-index:1; }
+.section[data-era="Web2"] .browser:focus-within { position:relative; z-index:2; }
+.section[data-era="Web2"] .bar .handle {
+  position:absolute; inset:0; width:100%; height:100%; padding:0 12px;
+  border:0; border-radius:9px 9px 0 0; background:none;
+  touch-action:none; cursor:grab; user-select:none; text-align:right;
+  font:600 12px 'Lucida Grande',Arial,sans-serif;
+}
+.section .desk .bar .handle:focus-visible { outline-offset:-3px; z-index:auto; }
+.section .desk .bar .handle:active { cursor:grabbing; }
+.section[data-era="Web2"] .bar :is(.grip,.modes) { position:relative; pointer-events:none; }
+.section[data-era="Web2"] .bar .modes a { pointer-events:auto; }
+@media (max-width:380px) {
+  .section[data-era="Web2"] .bar .handle { padding-right:6px; font-size:11px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .section[data-era="Web3"] .window {
+    transition:box-shadow .25s ease-out;
+  }
+  .section[data-era="Web3"] .window:is(:hover,:focus-within) {
+    box-shadow:0 10px #195d53,0 11px #62b7a5,0 20px #143b35,0 21px #377666;
+  }
+  .section[data-era="AI"] .screen { animation:scan .32s steps(12); }
+  @keyframes scan { from { clip-path:inset(0 0 100%); } to { clip-path:inset(0); } }
 }

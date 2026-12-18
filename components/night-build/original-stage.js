@@ -59,9 +59,9 @@ function visibleBox(doc, el) {
   const r = el.getBoundingClientRect()
   const st = doc.defaultView.getComputedStyle(el)
   if (r.width < 10 || r.height < 10 || st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) < 0.1) return null
-  if (el.closest('[hidden],[aria-hidden="true"]')) return null
-  // Keep masks and visually hidden labels that already have their own clip.
+  // Preserve source masks and visually hidden labels when choosing edit targets.
   if (st.clipPath !== 'none' && !el.hasAttribute('data-ev-part') && !el.hasAttribute('data-ev-work')) return null
+  if (el.closest('[hidden],[aria-hidden="true"]')) return null
   return r
 }
 function pinned(doc, el) {

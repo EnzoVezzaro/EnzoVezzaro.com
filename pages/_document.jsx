@@ -18,7 +18,33 @@ export default function Document() {
 				<meta name="msapplication-TileColor" content="#da532c" />
 				<meta name="theme-color" content="#ffffff" />
 				{/* Returning visitors: hide the classic page before paint until the 2027 edition mounts. */}
-				<script id="portfolio-edition-restore" dangerouslySetInnerHTML={{__html:`try{if(localStorage.getItem('portfolio-edition')==='2027'){var d=document.documentElement;d.setAttribute('data-restoring-edition','');var done,reveal=function(){if(done)return;done=1;d.removeAttribute('data-restoring-edition')};if(window.MutationObserver){new MutationObserver(function(_,obs){if(document.querySelector('[data-edition-root]')){obs.disconnect();requestAnimationFrame(reveal)}}).observe(d,{childList:true,subtree:true});}window.addEventListener('load',reveal,{once:true});setTimeout(reveal,1200);} }catch(e){document.documentElement.removeAttribute('data-restoring-edition')}`}} />
+				<script id="portfolio-edition-restore" dangerouslySetInnerHTML={{__html:`(function () {
+					if (location.pathname !== '/') return
+					try {
+						if (localStorage.getItem('portfolio-edition') !== '2027') return
+					} catch (e) { return }
+
+					var root = document.documentElement
+					var observer
+					function reveal() {
+						if (observer) observer.disconnect()
+						clearTimeout(timeout)
+						window.removeEventListener('load', reveal)
+						root.removeAttribute('data-restoring-edition')
+					}
+					root.setAttribute('data-restoring-edition', '')
+					var timeout = setTimeout(reveal, 1200)
+					window.addEventListener('load', reveal)
+					if (window.MutationObserver) {
+						observer = new MutationObserver(function () {
+							if (document.querySelector('[data-edition-root]')) {
+								observer.disconnect()
+								requestAnimationFrame(reveal)
+							}
+						})
+						observer.observe(root, { childList: true, subtree: true })
+					}
+				})()`}} />
 			</Head>
 			<body>
 				<Main />

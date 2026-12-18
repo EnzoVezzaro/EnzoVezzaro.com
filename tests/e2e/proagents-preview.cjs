@@ -7,8 +7,14 @@ async function check(browser, width, failures) {
   page.setDefaultTimeout(12000)
   let requests = 0
   let pendingImage
-  await page.route('**/project-stage/proagents.html', route =>
-    ++requests <= failures ? route.abort() : route.continue())
+  await page.route('**/project-stage/proagents.html', async route => {
+    if (++requests <= failures) return route.abort()
+    if (failures) return route.continue()
+    // A source mask must survive target selection, including later layout passes.
+    const response = await route.fetch()
+    const body = (await response.text()).replace('</head>', '<style>.pa-nav { clip-path: inset(1px) }</style></head>')
+    await route.fulfill({ response, body })
+  })
   // Keep the last image pending until the complete hero is on screen.
   await page.route('**/project-stage/assets/6094a515c07a234ec4-lossless.webp', route => { pendingImage = route })
   await page.goto(base, { waitUntil: 'domcontentloaded' })
@@ -22,6 +28,11 @@ async function check(browser, width, failures) {
   assert.equal(requests, failures + 1)
   assert(pendingImage)
   const frame = project.frameLocator('iframe')
+  if (!failures) {
+    const nav = frame.locator('.pa-nav').first()
+    assert.equal(await nav.evaluate(el => getComputedStyle(el).clipPath), 'inset(1px)')
+    assert.equal(await nav.getAttribute('data-ev-part'), null)
+  }
   const title = frame.locator('h1')
   assert.match(await title.innerText(), /Give your coding agent a profession/i)
   assert(await title.isVisible())

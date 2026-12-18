@@ -57,22 +57,12 @@
 .cursor[data-smoking] .smoke {
   display: block;
   position: absolute;
-  top: 2px;
-  left: 4px;
+  width:48px;
+  height:64px;
+  bottom:calc(100% - 2px);
+  left:4px;
+  transform:translateX(-50%);
 }
-.smoke i {
-  position: absolute;
-  inset: -14px auto auto -11px;
-  width: 22px;
-  height: 28px;
-  background: radial-gradient(ellipse closest-side, #586364a8, #84918e66 46%, transparent);
-  animation: wisp 1.65s linear infinite;
-}
-.smoke i:nth-child(2) { animation-delay: -.33s; }
-.smoke i:nth-child(3) { animation-delay: -.66s; }
-.smoke i:nth-child(4) { animation-delay: -.99s; }
-.smoke i:nth-child(5) { animation-delay: -1.32s; }
-.cursors > div:nth-child(2) .smoke { transform: scaleX(-1); }
 .cursor[data-smoking] svg { animation: sway 2.14s ease-in-out infinite; }
 .cursors > div:nth-child(2) .cursor[data-smoking] svg { animation-duration: 2.43s; animation-delay: -.8s; }
 .cursors > div:nth-child(3) .cursor[data-smoking] svg { animation-duration: 2.73s; animation-delay: -1.7s; }
@@ -81,11 +71,4 @@
   38% { transform: rotate(16deg); }
   55% { transform: rotate(9deg); }
   68% { transform: rotate(13deg); }
-}
-@keyframes wisp {
-  0% { transform: translate(0, 0) scale(.2); opacity: 0; }
-  14% { transform: translate(2px, -6px) scale(.4); opacity: .82; }
-  38% { transform: translate(-3px, -17px) scale(.68); opacity: .62; }
-  65% { transform: translate(5px, -31px) scale(1.05); opacity: .38; }
-  100% { transform: translate(-5px, -51px) scale(1.55); opacity: 0; }
 }

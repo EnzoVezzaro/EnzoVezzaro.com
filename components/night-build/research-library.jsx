@@ -20,7 +20,7 @@ function Scan({ item, decorative=false }) {
     lang="es" alt={decorative?'':item.course} draggable="false" />
 }
 
-function Reader({ items, start, onDismiss }) {
+export function Reader({ items, start, onDismiss, showCaption=false }) {
   const dialog=useRef(null)
   const [index,setIndex]=useState(start)
   const [zoom,setZoom]=useState(false)
@@ -33,18 +33,23 @@ function Reader({ items, start, onDismiss }) {
   function move(delta){
     setIndex(i=>Math.max(0,Math.min(i+delta,items.length-1)))
   }
-  return <dialog ref={dialog} className={s.reader} aria-label={item.course} onClose={onDismiss}
+  // Strict Mode can reopen the dialog before the previous close event arrives.
+  return <dialog ref={dialog} className={s.reader} aria-label={item.course}
+    onClose={event=>{if(!event.currentTarget.open) onDismiss()}}
     onKeyDown={event=>{
       if(event.key==='ArrowLeft') move(-1)
       if(event.key==='ArrowRight') move(1)
     }}>
     <div className={s.toolbar}>
-      <button type="button" aria-label="Previous" disabled={!index} onClick={()=>move(-1)}>←</button>
-      <span aria-live="polite">{index+1} / {items.length}</span>
-      <button type="button" aria-label="Next" disabled={index===items.length-1} onClick={()=>move(1)}>→</button>
+      {items.length > 1 && <>
+        <button type="button" aria-label="Previous" disabled={!index} onClick={()=>move(-1)}>←</button>
+        <span aria-live="polite">{index+1} / {items.length}</span>
+        <button type="button" aria-label="Next" disabled={index===items.length-1} onClick={()=>move(1)}>→</button>
+      </>}
       <button type="button" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{zoom?'Fit':'Zoom'}</button>
       <button type="button" onClick={()=>dialog.current.close()}>Close</button>
     </div>
+    {showCaption && <div className={s.caption} lang="es" aria-live="polite">{item.course}</div>}
     <div key={item.file} className={s.viewport} data-zoom={zoom} tabIndex={0}>
       <Scan item={item} />
     </div>
@@ -71,7 +76,8 @@ export function PaperHistory(){
   return <article className={s.history} aria-labelledby="research-title">
     <div className={s.intro}>
       <h3 id="research-title">Before we called it <span lang="es">marihuana</span></h3>
-      <p>While researching the first Dominican law to use the word <i lang="es">marihuana</i>, I came across an unexpected reference: a household recipe for soap made with hemp seed oil.</p>
+      <p>The earliest cannabis regulation I’ve found in the Americas required hemp growers on Hispaniola to pay a tenth of their harvest, seeds included.</p>
+      <p className={s.citation}>Fray Vicente Rubio dates the rule to 1501 in the <cite lang="es">Cedulario de la isla de Santo Domingo</cite>, vol. II, doc. 326, p. 111.</p>
     </div>
     <div className={s.timeline}>
       <div className={s.years} role="group" aria-label="Explore the paper by year">

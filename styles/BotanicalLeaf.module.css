@@ -1,0 +1,42 @@
+.plant {
+  width:53%; aspect-ratio:3/2;
+  display:block; border:none; padding:0; background:transparent;
+  touch-action:pan-y pinch-zoom; user-select:none; -webkit-tap-highlight-color:transparent;
+  --base:#103e32; --middle:#28704a; --tip:#87aa48;
+}
+.plant[data-season="1"] { --base:#8c3920; --middle:#db751b; --tip:#efbd39; }
+.plant[data-season="2"] { --base:#3b2038; --middle:#983450; --tip:#e97955; }
+.base { stop-color:var(--base); }
+.middle { stop-color:var(--middle); }
+.tip { stop-color:var(--tip); }
+.plant svg { display:block; width:100%; height:100%; overflow:visible; pointer-events:none; }
+.stem { transform-origin:43px 240px; }
+.bug { fill:#231c14; }
+.wing { transform-origin:0 -10px; }
+@media (prefers-reduced-motion:no-preference) {
+  .plant .stem {
+    transform:rotate(var(--tilt,0deg)) scaleY(var(--stretch,1));
+    transition:transform .68s cubic-bezier(.2,1.62,.38,1);
+  }
+  .plant:is(:hover,:active) .stem { transition:transform .21s ease-out; }
+  .plant:active .stem { transform:rotate(var(--tilt,0deg)) scale(.96,var(--stretch,1)); }
+  .blade { transition:transform .65s cubic-bezier(.2,1.35,.35,1); }
+  .perch { transition:transform .72s cubic-bezier(.4,0,.25,1); }
+  .plant stop { transition:stop-color .45s ease; }
+  .open { rotate:calc(var(--flex) * var(--fan,0deg)); transition:rotate .45s ease-out; }
+  .plant[data-played] .open { animation:unfold .64s ease-in-out; }
+  .plant[data-played] .hop { animation:hop .72s ease-in-out; }
+  .plant[data-played] .wing { animation:flutter .12s ease-in-out 5; }
+  @keyframes unfold {
+    30% { transform:scale(.45,.8); }
+    65% { transform:scale(1.08,1.02); }
+  }
+  @keyframes hop {
+    45% { transform:translateY(-62px) scale(1.22); }
+    86% { transform:translateY(4px) scale(.95); }
+  }
+  @keyframes flutter { 50% { transform:rotate(-64deg); } }
+}
+@media(max-width:767px) {
+  .bug { scale:1.4; }
+}

@@ -55,7 +55,7 @@ function Index() {
         <p>
           But here’s the thing: 
           <strong style={{ fontSize: 20, marginTop: 10 }}>
-          Just because it runs doesn't mean it works. And just because it works doesn't mean it's any good 😅.
+          Just because it runs doesn’t mean it works. And just because it works doesn’t mean it’s any good 😅.
           </strong>     
         </p>
         <p>

@@ -32,18 +32,108 @@ function Brand() {
 function Index() {
   return <>
     <section id="notes" tabIndex={-1} className={s.notes}>
-      <div className={s.notesSide}><small>Why I build</small><span className={s.notesDock} data-logo-dock="" aria-hidden="true" /></div>
+      <div className={s.notesSide}>
+        <small>Why I build</small>
+        <span className={s.notesDock} data-logo-dock="" aria-hidden="true" />
+      </div>
+
       <div>
-        <h2>Writing code was never the whole job<span>.</span></h2>
-        <p>I got into programming by helping my wife with her homework. Today I write software for a living, and I work with AI agents that can do some of the coding for me.</p>
-        <p>When an agent hands me a working prototype, I still have questions. Does it solve the problem? Does it need all that personal data? What happens when someone uses it in a way I didn’t expect?</p>
-        <p>I remember losing whole afternoons to broken npm dependencies. I learned a lot from people who took the time to post their code and explain how they fixed it.</p>
-        <p>That’s why I share my tools and the instructions I use with them. I want developers back home in the Dominican Republic to be able to try the same workflow without paying for another subscription.</p>
+        <h2>
+          Writing code was never the whole job<span>.</span>
+        </h2>
+
+        <p>
+          I got into programming by helping my wife with her
+          homework. I guess that’s one way to accidentally find your career.
+        </p>
+        <p>
+          Today, I build software for a living, and I spend a lot of time working
+          with AI agents. They can write code, put together prototypes, fix bugs,
+          and sometimes get things done faster than I can finish my coffee.
+        </p>
+
+        <p>
+          But here’s the thing: 
+          <strong style={{ fontSize: 20, marginTop: 10 }}>
+          Just because it runs doesn't mean it works. And just because it works doesn't mean it's any good 😅.
+          </strong>     
+        </p>
+        <p>
+          When an agent hands me a working
+          prototype, I still have questions. Does it actually solve the problem?
+          Are we collecting data we don’t really need? What happens when someone
+          does something we never thought of? And, most importantly, would I
+          actually want someone to use this?
+        </p>
+
+        <p>
+          That’s the part I don’t want us to lose.
+        </p>
+
+        <p>
+          I still remember spending entire afternoons fighting npm dependencies,
+          wondering why something that worked yesterday had suddenly decided to
+          ruin my day. A lot of what I know today came from developers who
+          shared their code, explained their mistakes, answered questions, and
+          made it a little easier for the next person.
+        </p>
+
+        <p>
+          I benefited from that more times than I can count. So I want to give
+          some of that back.
+        </p>
+
+        <p>
+          I share the tools I build, the instructions I use, and the workflows
+          I’m figuring out along the way. Not because I have everything figured
+          out (far from it), but because someone else might find something useful,
+          learn something new, or build something even better with it.
+        </p>
+
+        <p>
+          And I especially want more people back home in the Dominican Republic
+          to have access to these opportunities. You shouldn’t need another
+          expensive subscription just to experiment, learn, or start building
+          something of your own.
+        </p>
+
+        <p>
+          There’s so much talent out there. Sometimes people just need access,
+          a little guidance, and someone willing to share what they’ve learned.
+        </p>
+
+        <p>
+          <strong style={{ fontSize: 20 }}>
+            If something I build or share helps you get started, saves you a few
+            hours of frustration, or gives you an idea worth exploring, then
+            it’s already worth sharing.
+          </strong>
+        </p>
+
+        <p>Let’s build more. And let’s help each other get as far as they can. 🇩🇴🇮🇹🇺🇸</p>
+
         <nav className={s.storyLinks} aria-label="More about Enzo’s work">
-          <a href="https://github.com/EnzoVezzaro/EnzoVezzaro/blob/main/MANIFIESTO.md" target="_blank" rel="noreferrer">Read my manifesto (in Spanish)<LinkArrow /></a>
-          <a href="https://github.com/EnzoVezzaro" target="_blank" rel="noreferrer">GitHub<LinkArrow /></a>
+          <a
+            href="https://github.com/EnzoVezzaro/EnzoVezzaro/blob/main/MANIFIESTO.md"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Read my manifesto (in Spanish)<LinkArrow />
+          </a>
+
+          <a
+            href="https://github.com/EnzoVezzaro"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub<LinkArrow />
+          </a>
+
           <a href="#activism">My activism ↓</a>
-          <Link href="/articles" prefetch={false}><a>Articles<LinkArrow /></a></Link>
+
+          <Link href="/articles" prefetch={false}>
+            <a>Articles<LinkArrow /></a>
+          </Link>
         </nav>
       </div>
     </section>
